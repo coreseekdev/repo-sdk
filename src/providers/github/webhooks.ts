@@ -1,5 +1,5 @@
 import type { IncomingWebhookRequest, ParsedWebhookEvent } from '../../types.ts';
-import { headShaOrUndefined } from '../../webhooks/parse.ts';
+import { headShaOrUndefined, parsePullRequestWebhookFields } from '../../webhooks/parse.ts';
 import {
   toIncomingWebhook,
   verifyHmacSignature,
@@ -13,6 +13,19 @@ interface GitHubWebhookPayload {
   ref_type?: string;
   after?: string;
   repository?: { full_name?: string };
+  action?: string;
+  number?: number;
+  pull_request?: {
+    number?: number;
+    title?: string;
+    state?: string;
+    draft?: boolean;
+    merged?: boolean;
+    merged_at?: string | null;
+    html_url?: string;
+    head?: { ref?: string; sha?: string };
+    base?: { ref?: string };
+  };
   commits?: { id?: string; message?: string }[];
 }
 
@@ -39,6 +52,8 @@ export async function parseWebhookEvent(
     }
   } else if (eventName === 'release') {
     type = 'release';
+  } else if (eventName === 'pull_request') {
+    type = 'pull_request';
   } else if (eventName === 'ping') {
     type = 'ping';
   }
@@ -53,6 +68,7 @@ export async function parseWebhookEvent(
     ref,
     commits,
     headCommitSha: headShaOrUndefined(payload.after),
+    ...(type === 'pull_request' ? parsePullRequestWebhookFields(payload) : {}),
     deliveryId: incoming.headers['x-github-delivery'],
     webhookId: incoming.headers['x-github-hook-id'],
     raw: payload,

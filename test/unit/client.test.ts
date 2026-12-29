@@ -33,6 +33,7 @@ function fakeProvider(overrides: Partial<RepoProvider> = {}): RepoProvider {
       issues: false,
       projects: false,
       pulls: false,
+      ci: false,
       issueDependencies: false,
     },
     getAuthenticatedUser: notImplemented,

@@ -13,6 +13,13 @@ import {
   type InMemoryPullSeed,
 } from './pulls.ts';
 export type { InMemoryPullSeed } from './pulls.ts';
+import {
+  createInMemoryCiMethods,
+  createInMemoryCiStore,
+  type InMemoryCiStatusSeed,
+  type InMemoryCiRunSeed,
+} from './ci.ts';
+export type { InMemoryCiStatusSeed, InMemoryCiRunSeed } from './ci.ts';
 import { decodeCursor, encodeCursor } from '../../pagination.ts';
 import { toCloneUrl } from '../shared.ts';
 import type {
@@ -40,6 +47,8 @@ import type {
   ProjectItem,
   PullRequest,
   PullReview,
+  CiRun,
+  CiStatus,
   GetWebhookParams,
   ListBranchesParams,
   ListCommitsParams,
@@ -73,9 +82,10 @@ const CAPABILITIES: RepoCapabilities = {
   ownedRepoFilter: true,
   commitUserRef: true,
   refSearch: true,
-  webhookEvents: ['push', 'tag_push', 'release'],
+  webhookEvents: ['push', 'tag_push', 'release', 'pull_request'],
   webhookVerification: 'hmac-sha256',
   archiveFormats: ['zip', 'tar.gz'],
+  ci: true,
   issues: true,
   projects: true,
   pulls: true,
@@ -167,6 +177,8 @@ export interface InMemorySeed {
   issues?: Record<string, InMemoryIssueSeed[]>;
   projects?: InMemoryProjectSeed[];
   pulls?: Record<string, InMemoryPullSeed[]>;
+  ciStatuses?: Record<string, InMemoryCiStatusSeed[]>;
+  ciRuns?: Record<string, InMemoryCiRunSeed[]>;
 }
 
 export interface InMemoryProviderOptions {
@@ -191,6 +203,8 @@ export interface InMemoryState {
   issueDependencies: Map<string, string[]>;
   pulls: Map<string, PullRequest[]>;
   pullReviews: Map<string, PullReview[]>;
+  ciStatuses: Map<string, CiStatus[]>;
+  ciRuns: Map<string, CiRun[]>;
 }
 
 function toActor(actor: InMemoryActorSeed | undefined) {
@@ -314,10 +328,12 @@ export function createInMemoryProvider(
 
   const workStore = createWorkItemStore(seed);
   const pullStore = createInMemoryPullStore(seed.pulls);
+  const ciStore = createInMemoryCiStore(seed);
 
   const state: InMemoryState = {
     ...workStore,
     ...pullStore,
+    ...ciStore,
     namespaces: (seed.namespaces ?? []).map(normalizeNamespace),
     repositories: new Map(
       Object.entries(seed.repositories ?? {}).map(([path, repoSeed]) => [
@@ -377,6 +393,7 @@ export function createInMemoryProvider(
     ...createInMemoryIssueMethods(workStore, name),
     ...createInMemoryProjectMethods(workStore, name),
     ...createInMemoryPullMethods(pullStore, name, (repo) => state.branches.get(repo)),
+    ...createInMemoryCiMethods(ciStore, name),
 
     getAuthenticatedUser(): Promise<AuthenticatedUser> {
       const user = seed.user ?? {};

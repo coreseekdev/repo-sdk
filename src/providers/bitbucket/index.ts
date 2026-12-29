@@ -70,6 +70,7 @@ const CAPABILITIES: RepoCapabilities = {
   webhookEvents: ['push', 'tag_push'],
   webhookVerification: 'hmac-sha256',
   archiveFormats: ['zip', 'tar.gz'],
+  ci: false,
   issues: false,
   projects: false,
   pulls: false,

@@ -1,4 +1,5 @@
 import { RepoError } from '../../errors.ts';
+import { createCiMethods } from '../../ci.ts';
 import { createGiteaIssueMethods } from './issues.ts';
 import { createGiteaPullMethods } from './pulls.ts';
 import { createGiteaProjectMethods } from './projects.ts';
@@ -80,9 +81,10 @@ const CAPABILITIES: RepoCapabilities = {
   ownedRepoFilter: true,
   commitUserRef: true,
   refSearch: true,
-  webhookEvents: ['push', 'tag_push', 'release'],
+  webhookEvents: ['push', 'tag_push', 'release', 'pull_request'],
   webhookVerification: 'hmac-sha256',
   archiveFormats: ['zip', 'tar.gz'],
+  ci: true,
   issues: true,
   projects: true,
   pulls: true,
@@ -378,6 +380,7 @@ function toGiteaEvents(events: WebhookEventType[]): string[] {
       result.add('create');
       result.add('delete');
     } else if (event === 'release') result.add('release');
+    else if (event === 'pull_request') result.add('pull_request');
   }
   return [...result];
 }
@@ -388,6 +391,7 @@ function fromGiteaEvents(events: string[]): WebhookEventType[] {
     if (event === 'push') result.add('push');
     else if (event === 'create' || event === 'delete') result.add('tag_push');
     else if (event === 'release') result.add('release');
+    else if (event === 'pull_request') result.add('pull_request');
   }
   return [...result];
 }
@@ -498,6 +502,7 @@ export function gitea(options: GiteaProviderOptions): RepoProvider {
     name: 'gitea',
     capabilities: CAPABILITIES,
     ...createGiteaIssueMethods(http, baseUrl),
+    ...createCiMethods(http, 'gitea', baseUrl),
     ...createGiteaPullMethods(http, baseUrl),
     ...createGiteaProjectMethods(http, baseUrl),
 

@@ -1,7 +1,7 @@
 export type ProviderName =
   'github' | 'gitlab' | 'bitbucket' | 'azure-devops' | 'gitea' | 'git-http';
 
-export type WebhookEventType = 'push' | 'tag_push' | 'release';
+export type WebhookEventType = 'push' | 'tag_push' | 'release' | 'pull_request';
 
 export type ArchiveFormat = 'zip' | 'tar.gz';
 
@@ -161,6 +161,20 @@ export interface ParsedWebhookEvent {
   commits?: { sha: string; message?: string }[];
   /** SHA the ref points to after the push; undefined when the push deleted the ref. */
   headCommitSha?: string;
+  /** Action name for action-based deliveries such as pull_request (opened, synchronize, closed, ...). */
+  action?: string;
+  /** Pull request summary on `type: 'pull_request'` deliveries. */
+  pullRequest?: {
+    number: number;
+    title: string;
+    state: PullState;
+    draft: boolean;
+    merged: boolean;
+    headBranch: string;
+    headSha: string;
+    baseBranch: string;
+    url?: string;
+  };
   deliveryId?: string;
   /** Provider-assigned identifier of the webhook registration that produced this delivery. */
   webhookId?: string;
@@ -322,6 +336,8 @@ export interface RepoCapabilities {
   webhookEvents: WebhookEventType[];
   webhookVerification: WebhookVerificationMethod;
   archiveFormats: ArchiveFormat[];
+  /** Whether the provider supports commit status CI checks (client.ci). */
+  ci: boolean;
   /** Whether the provider supports issues read/write (client.issues). */
   issues: boolean;
   /** Whether the provider supports project boards (client.projects). */
@@ -387,6 +403,10 @@ export interface RepoProvider {
   listPullReviews?(params: PullTargetParams): Promise<Page<PullReview>>;
   createPullReview?(params: CreatePullReviewParams): Promise<PullReview>;
   requestPullReviewers?(params: RequestReviewersParams): Promise<PullRequest>;
+  getCombinedCiStatus?(params: GetCiStatusParams): Promise<CiStatusSummary>;
+  listCiStatuses?(params: ListCiStatusParams): Promise<Page<CiStatus>>;
+  createCiStatus?(params: CreateCiStatusParams): Promise<CiStatus>;
+  listCiRuns?(params: ListCiRunsParams): Promise<CiRun[]>;
 }
 
 export type IssueState = 'open' | 'closed';
@@ -748,5 +768,77 @@ export interface RequestReviewersParams {
   repo: string;
   number: number;
   reviewers: string[];
+  signal?: AbortSignal;
+}
+
+export type CiState = 'success' | 'failure' | 'pending' | 'error' | 'warning' | 'skipped';
+
+export interface CiStatus {
+  id?: string;
+  context: string;
+  /** `status` for commit statuses (or Gitea statuses) and `check_run` for GitHub Check Runs entries. */
+  kind?: 'status' | 'check_run';
+  /** `state` on GitHub statuses and `status` on Gitea statuses are both normalized into this field. */
+  state: CiState;
+  description?: string;
+  targetUrl?: string;
+  sha?: string;
+  updatedAt?: Date;
+  creator?: string;
+  raw: unknown;
+}
+
+export interface CiStatusSummary {
+  state: CiState;
+  totalCount: number;
+  statuses: CiStatus[];
+  raw: unknown;
+}
+
+export interface CiRun {
+  id: string;
+  name: string;
+  status: string;
+  conclusion?: string;
+  event?: string;
+  headSha?: string;
+  headBranch?: string;
+  url?: string;
+  createdAt?: Date;
+  raw: unknown;
+}
+
+export interface GetCiStatusParams {
+  repo: string;
+  ref: string;
+  signal?: AbortSignal;
+}
+
+export interface ListCiStatusParams {
+  repo: string;
+  ref: string;
+  cursor?: string;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
+export interface CreateCiStatusParams {
+  /** Common state subset supported by both GitHub and Gitea create endpoints. */
+  state: 'success' | 'failure' | 'pending' | 'error';
+  repo: string;
+  ref: string;
+  context?: string;
+  description?: string;
+  targetUrl?: string;
+  signal?: AbortSignal;
+}
+
+export interface ListCiRunsParams {
+  repo: string;
+  /** Filter runs to this commit SHA (applied client-side after fetch so it works on all providers). */
+  sha?: string;
+  branch?: string;
+  status?: string;
+  limit?: number;
   signal?: AbortSignal;
 }

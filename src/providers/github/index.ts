@@ -6,6 +6,7 @@ import {
 } from './app-auth.ts';
 import { API_VERSION, DEFAULT_BASE_URL, mapError, nextCursor } from './common.ts';
 import { codeFromStatus, RepoError } from '../../errors.ts';
+import { createCiMethods } from '../../ci.ts';
 import { createGitHubIssueMethods } from './issues.ts';
 import { createGitHubPullMethods } from './pulls.ts';
 import { createGitHubProjectMethods } from './projects.ts';
@@ -117,9 +118,10 @@ const CAPABILITIES: Omit<RepoCapabilities, 'userProfile'> = {
   ownedRepoFilter: true,
   commitUserRef: true,
   refSearch: true,
-  webhookEvents: ['push', 'tag_push', 'release'],
+  webhookEvents: ['push', 'tag_push', 'release', 'pull_request'],
   webhookVerification: 'hmac-sha256',
   archiveFormats: ['zip', 'tar.gz'],
+  ci: true,
   issues: true,
   projects: true,
   pulls: true,
@@ -545,6 +547,7 @@ function toGitHubEvents(events: WebhookEventType[]): string[] {
       result.add('create');
       result.add('delete');
     } else if (event === 'release') result.add('release');
+    else if (event === 'pull_request') result.add('pull_request');
   }
   return [...result];
 }
@@ -555,6 +558,7 @@ function fromGitHubEvents(events: string[]): WebhookEventType[] {
     if (event === 'push') result.add('push');
     else if (event === 'create' || event === 'delete') result.add('tag_push');
     else if (event === 'release') result.add('release');
+    else if (event === 'pull_request') result.add('pull_request');
   }
   return [...result];
 }
@@ -674,6 +678,7 @@ export function github(options: GitHubProviderOptions): GitHubRepoProvider {
     // Installation tokens have no user identity, so `/user` 403s under App auth.
     capabilities: { ...CAPABILITIES, userProfile: tokenSource.kind === 'token' },
     ...createGitHubIssueMethods(http, baseUrl),
+    ...createCiMethods(http, 'github', baseUrl),
     ...createGitHubPullMethods(http, baseUrl),
     ...createGitHubProjectMethods(http, baseUrl),
 

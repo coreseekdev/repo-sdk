@@ -39,6 +39,9 @@ export async function POST(request: Request): Promise<Response> {
     case 'tag_push':
       console.log(`tag push to ${event.repo} @ ${event.ref}`);
       break;
+    case 'pull_request':
+      console.log(`PR #${event.pullRequest?.number} ${event.action} on ${event.repo}`);
+      break;
     case 'release':
       console.log(`release in ${event.repo}`);
       break;
@@ -134,7 +137,9 @@ compared against that header in constant time.
 
 <TypeTable
   type={{
-    type: { type: "'push' | 'tag_push' | 'release' | 'ping' | 'unknown'", description: 'The normalized event type. Unrecognized events map to unknown.' },
+    type: { type: "'push' | 'tag_push' | 'release' | 'pull_request' | 'ping' | 'unknown'", description: 'The normalized event type. Unrecognized events map to unknown.' },
+    action: { type: 'string', required: false, description: 'Action name on pull_request deliveries (opened, synchronize, closed, reopened, ready_for_review, ...).' },
+    pullRequest: { type: '{ number, title, state, draft, merged, headBranch, headSha, baseBranch, url? }', required: false, description: 'Normalized pull request summary present when type is pull_request.' },
     repo: { type: 'string', required: false, description: 'The repository path, when present in the payload.' },
     ref: { type: 'string', required: false, description: 'The git ref (e.g. refs/heads/main or refs/tags/v1.0.0). Accepted as-is by refs.resolve.' },
     commits: { type: '{ sha: string; message?: string }[]', required: false, description: 'The commits in the delivery, when present.' },

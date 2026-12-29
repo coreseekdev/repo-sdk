@@ -11,7 +11,7 @@ throws `unsupported` before any request is made.
 
 ## Normalized events
 
-`repo-sdk` normalizes webhook events to three types. Not every provider supports all three — the SDK maps
+`repo-sdk` normalizes webhook events to four types. Not every provider supports all four — the SDK maps
 each to the provider's native trigger:
 
 | Event      | Meaning                        | GitHub | GitLab | Bitbucket | Azure DevOps | Gitea |
@@ -19,6 +19,7 @@ each to the provider's native trigger:
 | `push`     | Commits pushed to a branch     |   ✓    |   ✓    |     ✓     |      ✓       |   ✓   |
 | `tag_push` | A tag is created or deleted    |   ✓    |   ✓    |     ✓     |      ✓       |   ✓   |
 | `release`  | A release is published         |   ✓    |   ✓    |     ✗     |      ✗       |   ✓   |
+| `pull_request` | A pull request is opened, closed, or updated | ✓ | ✗ | ✗ | ✗ | ✓ |
 
 :::note
 The git-http provider has no webhook API — every `client.webhooks.*` call throws `unsupported`. Poll
@@ -40,7 +41,7 @@ const hook = await client.webhooks.create({
   type={{
     repo: { type: 'string', description: 'The repository, in the provider path form.' },
     url: { type: 'string', description: 'The endpoint the provider will POST events to.' },
-    events: { type: 'WebhookEventType[]', description: "Events to subscribe to — 'push' | 'tag_push' | 'release'." },
+    events: { type: 'WebhookEventType[]', description: "Events to subscribe to — 'push' | 'tag_push' | 'release' | 'pull_request'." },
     secret: { type: 'string', required: false, description: 'Signing/verification secret. Store it — you need the same value to verify incoming deliveries.' },
     active: { type: 'boolean', required: false, description: 'Whether the hook is active. Defaults to true.' },
   }}

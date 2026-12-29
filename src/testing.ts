@@ -5,6 +5,8 @@ export type {
   InMemoryIssueSeed,
   InMemoryProjectSeed,
   InMemoryPullSeed,
+  InMemoryCiStatusSeed,
+  InMemoryCiRunSeed,
   InMemoryCommitSeed,
   InMemoryNamespaceSeed,
   InMemoryProviderOptions,

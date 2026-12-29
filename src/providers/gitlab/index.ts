@@ -73,6 +73,7 @@ const CAPABILITIES: RepoCapabilities = {
   webhookEvents: ['push', 'tag_push', 'release'],
   webhookVerification: 'shared-token',
   archiveFormats: ['zip', 'tar.gz'],
+  ci: false,
   issues: false,
   projects: false,
   pulls: false,

@@ -62,6 +62,9 @@ export async function POST(request: Request): Promise<Response> {
     case 'tag_push':
       console.log(`tag push to ${event.repo} @ ${event.ref}`);
       break;
+    case 'pull_request':
+      console.log(`PR #${event.pullRequest?.number} ${event.action}`);
+      break;
     case 'release':
       console.log(`release in ${event.repo}`);
       break;
@@ -93,7 +96,7 @@ const valid = await verifyWebhook({ headers, body, secret: process.env.WEBHOOK_S
 
 `parseWebhookEvent` normalizes each provider's payload into a single `ParsedWebhookEvent` shape, so downstream code does not care which host sent it:
 
-- `type` is one of `push`, `tag_push`, `release`, `ping`, or `unknown`. Unrecognized events map to `unknown`.
+- `type` is one of `push`, `tag_push`, `release`, `pull_request`, `ping`, or `unknown` (GitHub also emits `pull_request` deliveries with `event.pullRequest`). Unrecognized events map to `unknown`.
 - `repo` is the repository path, when present in the payload.
 - `ref` is the git ref, such as `refs/heads/main` or `refs/tags/v1.0.0`.
 - `commits` is an array of `{ sha, message }` for the delivery, when present.

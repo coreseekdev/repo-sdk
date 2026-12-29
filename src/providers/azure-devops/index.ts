@@ -85,6 +85,7 @@ const CAPABILITIES: RepoCapabilities = {
   webhookEvents: ['push', 'tag_push'],
   webhookVerification: 'basic-auth',
   archiveFormats: ['zip'],
+  ci: false,
   issues: false,
   projects: false,
   pulls: false,

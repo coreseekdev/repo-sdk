@@ -6,6 +6,7 @@ import type {
   CloneCredentials,
   CloneUrl,
   Commit,
+  CreateCiStatusParams,
   CreateIssueCommentParams,
   CreateIssueParams,
   CreateProjectParams,
@@ -19,6 +20,7 @@ import type {
   GetCloneCredentialsParams,
   GetCloneUrlParams,
   GetCommitParams,
+  GetCiStatusParams,
   GetIssueParams,
   GetPullByBranchesParams,
   GetPullDiffParams,
@@ -31,6 +33,8 @@ import type {
   IssueDependenciesParams,
   ListBranchesParams,
   ListCommitsParams,
+  ListCiRunsParams,
+  ListCiStatusParams,
   ListIssueCommentsParams,
   ListIssuesParams,
   ListNamespacesParams,
@@ -54,6 +58,9 @@ import type {
   PullRequest,
   PullReview,
   PullTargetParams,
+  CiRun,
+  CiStatus,
+  CiStatusSummary,
   RepoCapabilities,
   RepoProvider,
   ProviderName,
@@ -135,6 +142,13 @@ export interface RepoClient {
     listDependencies(params: IssueDependenciesParams): Promise<Issue[]>;
     addDependency(params: MutateIssueDependencyParams): Promise<void>;
     removeDependency(params: MutateIssueDependencyParams): Promise<void>;
+  };
+  ci: {
+    getStatus(params: GetCiStatusParams): Promise<CiStatusSummary>;
+    listStatuses(params: ListCiStatusParams): Promise<Page<CiStatus>>;
+    listAllStatuses(params: Omit<ListCiStatusParams, 'cursor'>): AsyncGenerator<CiStatus, void>;
+    createStatus(params: CreateCiStatusParams): Promise<CiStatus>;
+    listRuns(params: ListCiRunsParams): Promise<CiRun[]>;
   };
   pulls: {
     list(params: ListPullsParams): Promise<Page<PullRequest>>;
@@ -669,6 +683,53 @@ export function createClient(options: CreateClientOptions): RepoClient {
           'issue dependencies',
         );
         return withRetry(() => provider.removeIssueDependency!(params));
+      },
+    },
+    ci: {
+      getStatus: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNonEmpty(params.ref, 'ref');
+        requireFeature(
+          provider.capabilities.ci && provider.getCombinedCiStatus !== undefined,
+          'commit status CI checks',
+        );
+        return withRetry(() => provider.getCombinedCiStatus!(params));
+      },
+      listStatuses: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNonEmpty(params.ref, 'ref');
+        requireFeature(
+          provider.capabilities.ci && provider.listCiStatuses !== undefined,
+          'commit status CI checks',
+        );
+        return withRetry(() => provider.listCiStatuses!(params));
+      },
+      listAllStatuses: (params) =>
+        listAllOf(params, (p) => {
+          requireNonEmpty(p.repo, 'repo');
+          requireNonEmpty(p.ref, 'ref');
+          requireFeature(
+            provider.capabilities.ci && provider.listCiStatuses !== undefined,
+            'commit status CI checks',
+          );
+          return provider.listCiStatuses!(p);
+        }),
+      createStatus: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNonEmpty(params.ref, 'ref');
+        if (!(['success', 'failure', 'pending', 'error'] as const).includes(params.state)) {
+          fail('validation', `Unsupported CI status state: ${String(params.state)}`);
+        }
+        requireFeature(
+          provider.capabilities.ci && provider.createCiStatus !== undefined,
+          'commit status CI checks',
+        );
+        return withRetry(() => provider.createCiStatus!(params));
+      },
+      listRuns: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireFeature(provider.capabilities.ci && provider.listCiRuns !== undefined, 'CI runs');
+        return withRetry(() => provider.listCiRuns!(params));
       },
     },
     pulls: {

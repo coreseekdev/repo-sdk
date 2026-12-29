@@ -26,6 +26,7 @@ Every provider exposes a `capabilities` object, also surfaced on `client.capabil
     webhookVerification: { type: "'hmac-sha256' | 'shared-token' | 'basic-auth' | 'none'", description: 'How incoming webhooks are verified. none means the provider has no webhooks at all (git-http).' },
     archiveFormats: { type: 'ArchiveFormat[]', description: 'The archive formats downloadArchive can return.' },
     issues: { type: 'boolean', description: 'Whether client.issues methods are supported.' },
+    ci: { type: 'boolean', description: 'Whether client.ci CI status gate methods are supported.' },
     pulls: { type: 'boolean', description: 'Whether client.pulls methods are supported.' },
     projects: { type: 'boolean', description: 'Whether client.projects methods are supported.' },
     issueDependencies: { type: 'boolean', description: 'Whether issue blocking dependency methods are supported.' }, description: 'The archive formats downloadArchive can return.' },
@@ -63,6 +64,7 @@ The same gating applies to:
 - `issues.listDependencies` / `addDependency` / `removeDependency` — requires `issueDependencies`
 - `projects.*` — requires `projects`
 - `pulls.*` — requires `pulls`
+- `ci.*` — requires `ci`
 
 ## Gate at runtime
 
@@ -89,7 +91,8 @@ if (client.capabilities.webhookEvents.includes('release')) {
 | Owned filter (`owned`) | ✓                         | ✓                         | ✓                | ✗                | ✓                         | ✗           |
 | Commit author identity (`author.user`) | ✓         | ✗                         | ✓                | ✗                | ✓                         | ✗           |
 | Ref search             | ✓                         | ✓                         | ✓                | ✓                | ✓                         | ✓           |
-| Webhook events         | push, tag_push, release   | push, tag_push, release   | push, tag_push   | push, tag_push   | push, tag_push, release   | — (none)    |
+| Webhook events         | push, tag_push, release, pull_request   | push, tag_push, release   | push, tag_push   | push, tag_push   | push, tag_push, release, pull_request   | — (none)    |
+| CI status (`client.ci`)| ✓ (statuses + check runs) | ✗ | ✗ | ✗ | ✓ (commit statuses) | ✗ |
 | Webhook verification   | HMAC-SHA256               | shared token              | HMAC-SHA256      | basic auth       | HMAC-SHA256               | none        |
 | Archive formats        | zip, tar.gz               | zip, tar.gz               | zip, tar.gz      | zip              | zip, tar.gz               | — (none)    |
 

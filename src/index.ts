@@ -1,4 +1,5 @@
 export { createClient } from './client.ts';
+export { isCiPassing } from './ci.ts';
 export { extractIssueReferences, issueNumberFromBranch } from './issue-refs.ts';
 export type { IssueReference } from './issue-refs.ts';
 export type { CreateClientOptions, RetryOptions, RepoClient } from './client.ts';
@@ -14,6 +15,14 @@ export type {
   CloneCredentials,
   CloneUrl,
   Commit,
+  CiRun,
+  CiState,
+  CiStatus,
+  CiStatusSummary,
+  CreateCiStatusParams,
+  GetCiStatusParams,
+  ListCiRunsParams,
+  ListCiStatusParams,
   CreateIssueCommentParams,
   CreateIssueParams,
   CreateProjectParams,

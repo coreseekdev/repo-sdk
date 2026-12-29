@@ -124,7 +124,7 @@ export async function POST(request: Request): Promise<Response> {
 | Pagination           | `Link` header                  | offset or keyset                 | `next` URL field                    | often single response             | `page`/`limit` + `Link`  |
 | Tag dates            | No                             | Yes                              | Yes                                 | No                                | No                       |
 | Self-hosted          | Enterprise Server              | Self-managed                     | Cloud only                          | Server                            | Self-hosted / Forgejo    |
-| Webhook events       | push, tag_push, release        | push, tag_push, release          | push, tag_push                      | push, tag_push (one subscription) | push, tag_push, release  |
+| Webhook events       | push, tag_push, release, pull_request | push, tag_push, release      | push, tag_push                      | push, tag_push (one subscription) | push, tag_push, release, pull_request  |
 | Webhook verification | HMAC-SHA256                    | shared token                     | HMAC-SHA256                         | basic auth                        | HMAC-SHA256 (bare hex)   |
 
 ## How does repo-sdk normalize all of this?

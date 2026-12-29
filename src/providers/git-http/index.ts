@@ -48,6 +48,7 @@ const CAPABILITIES: RepoCapabilities = {
   webhookEvents: [],
   webhookVerification: 'none',
   archiveFormats: [],
+  ci: false,
   issues: false,
   projects: false,
   pulls: false,
