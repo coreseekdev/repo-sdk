@@ -1,4 +1,6 @@
 import { RepoError } from '../../errors.ts';
+import { createGiteaIssueMethods } from './issues.ts';
+import { createGiteaProjectMethods } from './projects.ts';
 import {
   expectArray,
   expectBoolean,
@@ -80,6 +82,9 @@ const CAPABILITIES: RepoCapabilities = {
   webhookEvents: ['push', 'tag_push', 'release'],
   webhookVerification: 'hmac-sha256',
   archiveFormats: ['zip', 'tar.gz'],
+  issues: true,
+  projects: true,
+  issueDependencies: true,
 };
 
 interface GiteaUser {
@@ -490,6 +495,8 @@ export function gitea(options: GiteaProviderOptions): RepoProvider {
   return {
     name: 'gitea',
     capabilities: CAPABILITIES,
+    ...createGiteaIssueMethods(http, baseUrl),
+    ...createGiteaProjectMethods(http, baseUrl),
 
     async getAuthenticatedUser(params: GetAuthenticatedUserParams): Promise<AuthenticatedUser> {
       const { data } = await http.json('/user', (body) => toAuthenticatedUser(decodeUser(body)), {

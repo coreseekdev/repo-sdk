@@ -48,6 +48,9 @@ const CAPABILITIES: RepoCapabilities = {
   webhookEvents: [],
   webhookVerification: 'none',
   archiveFormats: [],
+  issues: false,
+  projects: false,
+  issueDependencies: false,
 };
 
 const DEFAULT_USERNAME = 'git';

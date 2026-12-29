@@ -1,4 +1,12 @@
 import { RepoError } from '../../errors.ts';
+import {
+  createInMemoryIssueMethods,
+  createInMemoryProjectMethods,
+  createWorkItemStore,
+  type InMemoryIssueSeed,
+  type InMemoryProjectSeed,
+} from './workItems.ts';
+export type { InMemoryIssueSeed, InMemoryProjectSeed } from './workItems.ts';
 import { decodeCursor, encodeCursor } from '../../pagination.ts';
 import { toCloneUrl } from '../shared.ts';
 import type {
@@ -19,6 +27,11 @@ import type {
   GetCommitParams,
   GetRepositoryParams,
   GetTagParams,
+  Issue,
+  IssueComment,
+  Project,
+  ProjectColumn,
+  ProjectItem,
   GetWebhookParams,
   ListBranchesParams,
   ListCommitsParams,
@@ -55,6 +68,9 @@ const CAPABILITIES: RepoCapabilities = {
   webhookEvents: ['push', 'tag_push', 'release'],
   webhookVerification: 'hmac-sha256',
   archiveFormats: ['zip', 'tar.gz'],
+  issues: true,
+  projects: true,
+  issueDependencies: true,
 };
 
 export interface InMemoryNamespaceSeed {
@@ -139,6 +155,8 @@ export interface InMemorySeed {
   branches?: Record<string, InMemoryBranchSeed[]>;
   /** Webhooks keyed by repository path. */
   webhooks?: Record<string, InMemoryWebhookSeed[]>;
+  issues?: Record<string, InMemoryIssueSeed[]>;
+  projects?: InMemoryProjectSeed[];
 }
 
 export interface InMemoryProviderOptions {
@@ -155,6 +173,12 @@ export interface InMemoryState {
   tags: Map<string, Tag[]>;
   branches: Map<string, Branch[]>;
   webhooks: Map<string, Webhook[]>;
+  issues: Map<string, Issue[]>;
+  issueComments: Map<string, IssueComment[]>;
+  projects: Project[];
+  projectColumns: Map<string, ProjectColumn[]>;
+  projectItems: Map<string, ProjectItem[]>;
+  issueDependencies: Map<string, string[]>;
 }
 
 function toActor(actor: InMemoryActorSeed | undefined) {
@@ -276,7 +300,10 @@ export function createInMemoryProvider(
     };
   }
 
+  const workStore = createWorkItemStore(seed);
+
   const state: InMemoryState = {
+    ...workStore,
     namespaces: (seed.namespaces ?? []).map(normalizeNamespace),
     repositories: new Map(
       Object.entries(seed.repositories ?? {}).map(([path, repoSeed]) => [
@@ -333,6 +360,8 @@ export function createInMemoryProvider(
   return {
     name,
     capabilities,
+    ...createInMemoryIssueMethods(workStore, name),
+    ...createInMemoryProjectMethods(workStore, name),
 
     getAuthenticatedUser(): Promise<AuthenticatedUser> {
       const user = seed.user ?? {};

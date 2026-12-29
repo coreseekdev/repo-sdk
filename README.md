@@ -8,7 +8,7 @@ A unified, normalized, zero-dependency, edge-compatible TypeScript SDK over [Git
 
 ## Features
 
-- **One API, eight namespaces** — users, namespaces, repos, commits, branches, tags, refs, and webhooks behind a single interface.
+- **One API, ten namespaces** — users, namespaces, repos, commits, branches, tags, refs, webhooks, issues, and projects behind a single interface (issues and project boards currently supported on GitHub and Gitea; see the [capability matrix](https://repo-sdk.dev/docs/reference/capability-matrix)).
 - **Capability gating** — providers differ. The client reports what the active provider supports and throws `unsupported` instead of silently dropping an option.
 - **Ref resolution that follows git** — `refs.resolve` accepts a branch, a tag, a fully-qualified `refs/…`, `HEAD`, or an abbreviated SHA and returns one normalized match, with tags shadowing branches exactly like `git rev-parse`.
 - **Webhook verify & parse** — standalone per-provider helpers that take a Web-standard `Request`. No client, no credentials. `detectWebhookProvider` routes a shared endpoint to the right pair.
@@ -98,16 +98,18 @@ export async function POST(request: Request): Promise<Response> {
 
 ## API at a glance
 
-| Namespace    | Methods                                                                                |
-| ------------ | -------------------------------------------------------------------------------------- |
-| `users`      | `me`                                                                                   |
-| `namespaces` | `list` · `listAll`                                                                     |
-| `repos`      | `list` · `listAll` · `get` · `downloadArchive` · `getCloneCredentials` · `getCloneUrl` |
-| `commits`    | `list` · `listAll` · `get`                                                             |
-| `branches`   | `list` · `listAll` · `get`                                                             |
-| `tags`       | `list` · `listAll` · `get`                                                             |
-| `refs`       | `resolve` · `search`                                                                   |
-| `webhooks`   | `create` · `list` · `get` · `update` · `delete`                                        |
+| Namespace    | Methods                                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`      | `me`                                                                                                                                                                              |
+| `namespaces` | `list` · `listAll`                                                                                                                                                                |
+| `repos`      | `list` · `listAll` · `get` · `downloadArchive` · `getCloneCredentials` · `getCloneUrl`                                                                                            |
+| `commits`    | `list` · `listAll` · `get`                                                                                                                                                        |
+| `branches`   | `list` · `listAll` · `get`                                                                                                                                                        |
+| `tags`       | `list` · `listAll` · `get`                                                                                                                                                        |
+| `refs`       | `resolve` · `search`                                                                                                                                                              |
+| `webhooks`   | `create` · `list` · `get` · `update` · `delete`                                                                                                                                   |
+| `issues`     | `list` · `listAll` · `get` · `create` · `update` · `setLabels` · `listComments` · `listAllComments` · `createComment` · `listDependencies` · `addDependency` · `removeDependency` |
+| `projects`   | `list` · `listAll` · `get` · `create` · `listColumns` · `listItems` · `moveItem`                                                                                                  |
 
 Every list returns an opaque cursor and has a `listAll` async generator that walks the pages for you. Cursors are provider-tagged and origin-checked, so a forged one cannot redirect an authenticated request. Every method accepts a `signal` for cancellation. Rate-limited requests are retried once when the provider's `Retry-After` fits the budget (10 seconds by default, configurable via `retry`).
 

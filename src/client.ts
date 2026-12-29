@@ -6,6 +6,9 @@ import type {
   CloneCredentials,
   CloneUrl,
   Commit,
+  CreateIssueCommentParams,
+  CreateIssueParams,
+  CreateProjectParams,
   CreateWebhookParams,
   DeleteWebhookParams,
   DownloadArchiveParams,
@@ -14,17 +17,33 @@ import type {
   GetCloneCredentialsParams,
   GetCloneUrlParams,
   GetCommitParams,
+  GetIssueParams,
   GetRepositoryParams,
   GetTagParams,
   GetWebhookParams,
+  Issue,
+  IssueComment,
+  IssueDependenciesParams,
   ListBranchesParams,
   ListCommitsParams,
+  ListIssueCommentsParams,
+  ListIssuesParams,
   ListNamespacesParams,
+  ListProjectItemsParams,
+  ListProjectsParams,
   ListRepositoriesParams,
   ListTagsParams,
   ListWebhooksParams,
+  MoveProjectItemParams,
+  MutateIssueDependencyParams,
   Namespace,
   Page,
+  Project,
+  ProjectColumn,
+  ProjectItem,
+  ProjectTargetParams,
+  RepoCapabilities,
+  RepoProvider,
   ProviderName,
   ProviderRefMatch,
   RefMatch,
@@ -32,10 +51,10 @@ import type {
   Repository,
   ResolveRefParams,
   SearchRefsParams,
+  SetIssueLabelsParams,
   Tag,
+  UpdateIssueParams,
   UpdateWebhookParams,
-  RepoCapabilities,
-  RepoProvider,
   Webhook,
   WebhookEventType,
 } from './types.ts';
@@ -86,6 +105,31 @@ export interface RepoClient {
   refs: {
     search(params: SearchRefsParams): Promise<RefMatch[]>;
     resolve(params: ResolveRefParams): Promise<RefMatch>;
+  };
+  issues: {
+    list(params: ListIssuesParams): Promise<Page<Issue>>;
+    listAll(params: Omit<ListIssuesParams, 'cursor'>): AsyncGenerator<Issue, void>;
+    get(params: GetIssueParams): Promise<Issue>;
+    create(params: CreateIssueParams): Promise<Issue>;
+    update(params: UpdateIssueParams): Promise<Issue>;
+    setLabels(params: SetIssueLabelsParams): Promise<Issue>;
+    listComments(params: ListIssueCommentsParams): Promise<Page<IssueComment>>;
+    listAllComments(
+      params: Omit<ListIssueCommentsParams, 'cursor'>,
+    ): AsyncGenerator<IssueComment, void>;
+    createComment(params: CreateIssueCommentParams): Promise<IssueComment>;
+    listDependencies(params: IssueDependenciesParams): Promise<Issue[]>;
+    addDependency(params: MutateIssueDependencyParams): Promise<void>;
+    removeDependency(params: MutateIssueDependencyParams): Promise<void>;
+  };
+  projects: {
+    list(params?: ListProjectsParams): Promise<Page<Project>>;
+    listAll(params?: Omit<ListProjectsParams, 'cursor'>): AsyncGenerator<Project, void>;
+    get(params: ProjectTargetParams): Promise<Project>;
+    create(params: CreateProjectParams): Promise<Project>;
+    listColumns(params: ProjectTargetParams): Promise<ProjectColumn[]>;
+    listItems(params: ListProjectItemsParams): Promise<ProjectItem[]>;
+    moveItem(params: MoveProjectItemParams): Promise<void>;
   };
   webhooks: {
     create(params: CreateWebhookParams): Promise<Webhook>;
@@ -159,6 +203,18 @@ export function createClient(options: CreateClientOptions): RepoClient {
   function requireNonEmpty(value: string | undefined, field: string): void {
     if (!value?.trim()) {
       fail('validation', `Missing required parameter: ${field}`);
+    }
+  }
+
+  function requireNumber(value: number | undefined, field: string): void {
+    if (value === undefined || !Number.isInteger(value) || value <= 0) {
+      fail('validation', `${field} must be a positive integer`);
+    }
+  }
+
+  function requireFeature(ok: boolean, feature: string): void {
+    if (!ok) {
+      fail('unsupported', `${provider.name} does not support ${feature}`);
     }
   }
 
@@ -473,6 +529,172 @@ export function createClient(options: CreateClientOptions): RepoClient {
         requireNonEmpty(params.repo, 'repo');
         requireNonEmpty(params.id, 'id');
         return withRetry(() => provider.deleteWebhook(params));
+      },
+    },
+    issues: {
+      list: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireFeature(provider.capabilities.issues && provider.listIssues !== undefined, 'issues');
+        return withRetry(() => provider.listIssues!(params));
+      },
+      listAll: (params) =>
+        listAllOf(params, (p) => {
+          requireNonEmpty(p.repo, 'repo');
+          requireFeature(
+            provider.capabilities.issues && provider.listIssues !== undefined,
+            'issues',
+          );
+          return provider.listIssues!(p);
+        }),
+      get: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireFeature(provider.capabilities.issues && provider.getIssue !== undefined, 'issues');
+        return withRetry(() => provider.getIssue!(params));
+      },
+      create: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNonEmpty(params.title, 'title');
+        requireFeature(
+          provider.capabilities.issues && provider.createIssue !== undefined,
+          'issues',
+        );
+        return withRetry(() => provider.createIssue!(params));
+      },
+      update: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.issues && provider.updateIssue !== undefined,
+          'issues',
+        );
+        return withRetry(() => provider.updateIssue!(params));
+      },
+      setLabels: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.issues && provider.setIssueLabels !== undefined,
+          'issues',
+        );
+        return withRetry(() => provider.setIssueLabels!(params));
+      },
+      listComments: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.issues && provider.listIssueComments !== undefined,
+          'issues',
+        );
+        return withRetry(() => provider.listIssueComments!(params));
+      },
+      listAllComments: (params) =>
+        listAllOf(params, (p) => {
+          requireNonEmpty(p.repo, 'repo');
+          requireNumber(p.number, 'number');
+          requireFeature(
+            provider.capabilities.issues && provider.listIssueComments !== undefined,
+            'issues',
+          );
+          return provider.listIssueComments!(p);
+        }),
+      createComment: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireNonEmpty(params.body, 'body');
+        requireFeature(
+          provider.capabilities.issues && provider.createIssueComment !== undefined,
+          'issues',
+        );
+        return withRetry(() => provider.createIssueComment!(params));
+      },
+      listDependencies: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.issueDependencies && provider.listIssueDependencies !== undefined,
+          'issue dependencies',
+        );
+        return withRetry(() => provider.listIssueDependencies!(params));
+      },
+      addDependency: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireNumber(params.targetNumber, 'targetNumber');
+        requireFeature(
+          provider.capabilities.issueDependencies && provider.addIssueDependency !== undefined,
+          'issue dependencies',
+        );
+        return withRetry(() => provider.addIssueDependency!(params));
+      },
+      removeDependency: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireNumber(params.targetNumber, 'targetNumber');
+        requireFeature(
+          provider.capabilities.issueDependencies && provider.removeIssueDependency !== undefined,
+          'issue dependencies',
+        );
+        return withRetry(() => provider.removeIssueDependency!(params));
+      },
+    },
+    projects: {
+      list: async (params = {}) => {
+        requireFeature(
+          provider.capabilities.projects && provider.listProjects !== undefined,
+          'projects',
+        );
+        return withRetry(() => provider.listProjects!(params));
+      },
+      listAll: (params = {}) =>
+        listAllOf(params, (p) => {
+          requireFeature(
+            provider.capabilities.projects && provider.listProjects !== undefined,
+            'projects',
+          );
+          return provider.listProjects!(p);
+        }),
+      get: async (params) => {
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.projects && provider.getProject !== undefined,
+          'projects',
+        );
+        return withRetry(() => provider.getProject!(params));
+      },
+      create: async (params) => {
+        requireNonEmpty(params.title, 'title');
+        requireFeature(
+          provider.capabilities.projects && provider.createProject !== undefined,
+          'projects',
+        );
+        return withRetry(() => provider.createProject!(params));
+      },
+      listColumns: async (params) => {
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.projects && provider.listProjectColumns !== undefined,
+          'projects',
+        );
+        return withRetry(() => provider.listProjectColumns!(params));
+      },
+      listItems: async (params) => {
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.projects && provider.listProjectItems !== undefined,
+          'projects',
+        );
+        return withRetry(() => provider.listProjectItems!(params));
+      },
+      moveItem: async (params) => {
+        requireNumber(params.number, 'number');
+        requireNonEmpty(params.itemId, 'itemId');
+        requireNonEmpty(params.columnId, 'columnId');
+        requireFeature(
+          provider.capabilities.projects && provider.moveProjectItem !== undefined,
+          'projects',
+        );
+        return withRetry(() => provider.moveProjectItem!(params));
       },
     },
   };

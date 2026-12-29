@@ -73,6 +73,9 @@ const CAPABILITIES: RepoCapabilities = {
   webhookEvents: ['push', 'tag_push', 'release'],
   webhookVerification: 'shared-token',
   archiveFormats: ['zip', 'tar.gz'],
+  issues: false,
+  projects: false,
+  issueDependencies: false,
 };
 
 interface TokenSource {

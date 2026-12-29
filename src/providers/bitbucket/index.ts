@@ -70,6 +70,9 @@ const CAPABILITIES: RepoCapabilities = {
   webhookEvents: ['push', 'tag_push'],
   webhookVerification: 'hmac-sha256',
   archiveFormats: ['zip', 'tar.gz'],
+  issues: false,
+  projects: false,
+  issueDependencies: false,
 };
 
 interface BitbucketList<T> {

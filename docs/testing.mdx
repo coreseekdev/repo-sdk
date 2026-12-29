@@ -58,8 +58,8 @@ real provider supports.
 
 ## The seed shape
 
-`namespaces` is an **array**; `repositories`, `commits`, `branches`, `tags`, and `webhooks` are
-**records keyed by repository path** (e.g. `acme/app`).
+`namespaces` and `projects` are **arrays**; `repositories`, `commits`, `branches`, `tags`, `webhooks`, and
+`issues` are **records keyed by repository path** (e.g. `acme/app`).
 
 <TypeTable
   type={{
@@ -70,6 +70,8 @@ real provider supports.
     branches: { type: 'Record<string, InMemoryBranchSeed[]>', required: false, description: 'Branches keyed by repo path, as { name, sha }. Drives branches.list, branches.get, refs.search, and refs.resolve.' },
     tags: { type: 'Record<string, InMemoryTagSeed[]>', required: false, description: 'Tags keyed by repo path. Drives tags.list, tags.get, refs.search, and refs.resolve.' },
     webhooks: { type: 'Record<string, InMemoryWebhookSeed[]>', required: false, description: 'Webhooks keyed by repo path.' },
+    issues: { type: 'Record<string, InMemoryIssueSeed[]>', required: false, description: 'Issues keyed by repo path. Drives issues CRUD and dependency methods.' },
+    projects: { type: 'InMemoryProjectSeed[]', required: false, description: 'Project boards with optional columns and items. Drives projects list/get/create/columns/items/moveItem.' },
   }}
 />
 
@@ -129,7 +131,7 @@ test('registers a webhook', async () => {
 });
 ```
 
-`provider.state` is `{ namespaces: Namespace[], repositories: Map, commits: Map, branches: Map, tags: Map, webhooks: Map }`.
+`provider.state` is `{ namespaces: Namespace[], repositories: Map, commits: Map, branches: Map, tags: Map, webhooks: Map, issues: Map<string, Issue[]>, issueComments: Map<string, IssueComment[]>, projects: Project[], projectColumns: Map<string, ProjectColumn[]>, projectItems: Map<string, ProjectItem[]>, issueDependencies: Map<string, string[]> }`.
 
 ## Pagination is exercised
 

@@ -25,6 +25,9 @@ Every provider exposes a `capabilities` object, also surfaced on `client.capabil
     webhookEvents: { type: 'WebhookEventType[]', description: 'The webhook events the provider can register.' },
     webhookVerification: { type: "'hmac-sha256' | 'shared-token' | 'basic-auth' | 'none'", description: 'How incoming webhooks are verified. none means the provider has no webhooks at all (git-http).' },
     archiveFormats: { type: 'ArchiveFormat[]', description: 'The archive formats downloadArchive can return.' },
+    issues: { type: 'boolean', description: 'Whether client.issues methods are supported.' },
+    projects: { type: 'boolean', description: 'Whether client.projects methods are supported.' },
+    issueDependencies: { type: 'boolean', description: 'Whether issue blocking dependency methods are supported.' }, description: 'The archive formats downloadArchive can return.' },
   }}
 />
 
@@ -55,6 +58,9 @@ The same gating applies to:
 - `repos.downloadArchive({ format })` — the `format` must be in `archiveFormats`
 - `refs.search` — requires `refSearch`
 - `webhooks.create` / `webhooks.update` — every event must be in `webhookEvents`
+- `issues.*` — requires `issues`
+- `issues.listDependencies` / `addDependency` / `removeDependency` — requires `issueDependencies`
+- `projects.*` — requires `projects`
 
 ## Gate at runtime
 

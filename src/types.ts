@@ -322,6 +322,12 @@ export interface RepoCapabilities {
   webhookEvents: WebhookEventType[];
   webhookVerification: WebhookVerificationMethod;
   archiveFormats: ArchiveFormat[];
+  /** Whether the provider supports issues read/write (client.issues). */
+  issues: boolean;
+  /** Whether the provider supports project boards (client.projects). */
+  projects: boolean;
+  /** Whether the provider exposes native issue blocking dependencies. */
+  issueDependencies: boolean;
 }
 
 export interface RepoProvider {
@@ -350,4 +356,218 @@ export interface RepoProvider {
   getWebhook(params: GetWebhookParams): Promise<Webhook>;
   updateWebhook(params: UpdateWebhookParams): Promise<Webhook>;
   deleteWebhook(params: DeleteWebhookParams): Promise<void>;
+  listIssues?(params: ListIssuesParams): Promise<Page<Issue>>;
+  getIssue?(params: GetIssueParams): Promise<Issue>;
+  createIssue?(params: CreateIssueParams): Promise<Issue>;
+  updateIssue?(params: UpdateIssueParams): Promise<Issue>;
+  setIssueLabels?(params: SetIssueLabelsParams): Promise<Issue>;
+  listIssueComments?(params: ListIssueCommentsParams): Promise<Page<IssueComment>>;
+  createIssueComment?(params: CreateIssueCommentParams): Promise<IssueComment>;
+  listIssueDependencies?(params: IssueDependenciesParams): Promise<Issue[]>;
+  addIssueDependency?(params: MutateIssueDependencyParams): Promise<void>;
+  removeIssueDependency?(params: MutateIssueDependencyParams): Promise<void>;
+  listProjects?(params: ListProjectsParams): Promise<Page<Project>>;
+  getProject?(params: ProjectTargetParams): Promise<Project>;
+  createProject?(params: CreateProjectParams): Promise<Project>;
+  listProjectColumns?(params: ProjectTargetParams): Promise<ProjectColumn[]>;
+  listProjectItems?(params: ListProjectItemsParams): Promise<ProjectItem[]>;
+  moveProjectItem?(params: MoveProjectItemParams): Promise<void>;
+}
+
+export type IssueState = 'open' | 'closed';
+
+export interface Issue {
+  /** Global provider issue ID as a string. */
+  id: string;
+  /** Repository-local issue number (index). */
+  number: number;
+  /** GraphQL node ID where the provider exposes one (e.g. GitHub). */
+  nodeId?: string;
+  /** Full repository path such as `owner/repo`. */
+  repo: string;
+  title: string;
+  body: string;
+  state: IssueState;
+  stateReason?: string;
+  labels: string[];
+  assignees: string[];
+  milestone?: string;
+  author?: string;
+  isPullRequest: boolean;
+  url?: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+  closedAt?: Date;
+  raw: unknown;
+}
+
+export interface IssueComment {
+  id: string;
+  body: string;
+  author?: string;
+  url?: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+  raw: unknown;
+}
+
+export interface ListIssuesParams {
+  repo: string;
+  state?: IssueState | 'all';
+  labels?: string[];
+  assignee?: string;
+  cursor?: string;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
+export interface GetIssueParams {
+  repo: string;
+  number: number;
+  signal?: AbortSignal;
+}
+
+export interface CreateIssueParams {
+  repo: string;
+  title: string;
+  body?: string;
+  labels?: string[];
+  assignees?: string[];
+  signal?: AbortSignal;
+}
+
+export interface UpdateIssueParams {
+  repo: string;
+  number: number;
+  title?: string;
+  body?: string;
+  state?: IssueState;
+  /** Replaces the full label set when provided; an empty array clears labels. */
+  labels?: string[];
+  assignees?: string[];
+  signal?: AbortSignal;
+}
+
+export interface SetIssueLabelsParams {
+  repo: string;
+  number: number;
+  labels: string[];
+  signal?: AbortSignal;
+}
+
+export interface ListIssueCommentsParams {
+  repo: string;
+  number: number;
+  cursor?: string;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
+export interface CreateIssueCommentParams {
+  repo: string;
+  number: number;
+  body: string;
+  signal?: AbortSignal;
+}
+
+export type IssueDependencyKind = 'depends_on' | 'blocks';
+
+export interface IssueDependenciesParams {
+  repo: string;
+  number: number;
+  /** `depends_on` lists prerequisites (default); `blocks` lists issues blocked by this one. */
+  kind?: IssueDependencyKind;
+  signal?: AbortSignal;
+}
+
+export interface MutateIssueDependencyParams {
+  repo: string;
+  number: number;
+  /** Defaults to `repo` when omitted (cross-repository dependency target). */
+  targetRepo?: string;
+  targetNumber: number;
+  kind?: IssueDependencyKind;
+  signal?: AbortSignal;
+}
+
+export type ProjectScope = 'repository' | 'organization' | 'user';
+
+export interface Project {
+  /** Provider primary project ID as a string. */
+  id: string;
+  /** Path identifier for project endpoints: Gitea project ID or GitHub `project_number`. */
+  number: number;
+  nodeId?: string;
+  title: string;
+  description?: string;
+  state?: string;
+  namespace?: string;
+  repo?: string;
+  scope: ProjectScope;
+  url?: string;
+  raw: unknown;
+}
+
+export interface ProjectColumn {
+  /** Column key for grouping items: Gitea column ID string or GitHub Status option ID. */
+  id: string;
+  name: string;
+  position?: number;
+  isDefault?: boolean;
+  raw: unknown;
+}
+
+export interface ProjectItem {
+  /** Board item key for moveProjectItem: GitHub project item ID string or Gitea global issue ID string. */
+  id: string;
+  nodeId?: string;
+  issue?: {
+    id: string;
+    number: number;
+    title: string;
+    url?: string;
+    nodeId?: string;
+  };
+  title?: string;
+  /** Normalized grouping column key matching `ProjectColumn.id`. */
+  columnId?: string;
+  raw: unknown;
+}
+
+export interface ListProjectsParams {
+  namespace?: string;
+  repo?: string;
+  cursor?: string;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
+export interface ProjectTargetParams {
+  number: number;
+  namespace?: string;
+  repo?: string;
+  scope?: ProjectScope;
+  signal?: AbortSignal;
+}
+
+export interface CreateProjectParams {
+  title: string;
+  description?: string;
+  namespace?: string;
+  repo?: string;
+  scope?: ProjectScope;
+  signal?: AbortSignal;
+}
+
+export interface ListProjectItemsParams extends ProjectTargetParams {
+  columnId?: string;
+  limit?: number;
+}
+
+export interface MoveProjectItemParams extends ProjectTargetParams {
+  /** Value from `ProjectItem.id` (global issue ID on Gitea, item ID string on GitHub). */
+  itemId: string;
+  /** Target column ID from `ProjectColumn.id`. */
+  columnId: string;
+  position?: number;
 }

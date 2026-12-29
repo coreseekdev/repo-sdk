@@ -1,4 +1,6 @@
 export { createClient } from './client.ts';
+export { extractIssueReferences, issueNumberFromBranch } from './issue-refs.ts';
+export type { IssueReference } from './issue-refs.ts';
 export type { CreateClientOptions, RetryOptions, RepoClient } from './client.ts';
 export { detectWebhookProvider } from './webhooks/detect.ts';
 export type { DetectWebhookProviderInput } from './webhooks/detect.ts';
@@ -12,6 +14,9 @@ export type {
   CloneCredentials,
   CloneUrl,
   Commit,
+  CreateIssueCommentParams,
+  CreateIssueParams,
+  CreateProjectParams,
   CreateWebhookParams,
   DeleteWebhookParams,
   DownloadArchiveParams,
@@ -20,6 +25,11 @@ export type {
   GetCloneCredentialsParams,
   GetCloneUrlParams,
   GetCommitParams,
+  GetIssueParams,
+  Issue,
+  IssueComment,
+  IssueDependenciesParams,
+  IssueState,
   GetRepositoryParams,
   GetTagParams,
   GetWebhookParams,
@@ -27,6 +37,19 @@ export type {
   IncomingWebhookRequest,
   ListBranchesParams,
   ListCommitsParams,
+  ListIssueCommentsParams,
+  ListIssuesParams,
+  ListProjectItemsParams,
+  ListProjectsParams,
+  MutateIssueDependencyParams,
+  MoveProjectItemParams,
+  Project,
+  ProjectColumn,
+  ProjectItem,
+  ProjectScope,
+  ProjectTargetParams,
+  SetIssueLabelsParams,
+  UpdateIssueParams,
   ListNamespacesParams,
   ListRepositoriesParams,
   ListTagsParams,

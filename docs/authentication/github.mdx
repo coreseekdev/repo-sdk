@@ -227,6 +227,7 @@ Pick the token scope for what you'll do.
   management. For public repositories only, `public_repo` covers the reads — add `admin:repo_hook` if
   you also manage webhooks.
 - **`read:org`** — required to list organization namespaces.
+- **`project`** — required for `client.projects` (ProjectsV2 reads and writes, plus the GraphQL project creation helper); issues read/write uses `repo` (or `public_repo` for public repositories).
 - **`user:email`** — required only for `users.me({ includeEmail: true })` when the account hides its
   public email.
 
@@ -235,6 +236,8 @@ Pick the token scope for what you'll do.
 - **Metadata** — read: the mandatory baseline; covers discovery, tags, branches, and ref search.
 - **Contents** — read: required for commits, archive downloads, and clone access.
 - **Webhooks** — read and write: required to create, update, or delete webhooks.
+- **Issues** — read and write: required for `client.issues`.
+- **Projects** — read and write (organization permission): required for `client.projects` REST endpoints; some ProjectsV2 GraphQL operations still require a classic token with `project` scope.
 - **Email addresses** — read (an account permission): required for `users.me({ includeEmail: true })`.
 
 GitHub App auth uses the installation's **permissions** rather than token scopes — grant the app the

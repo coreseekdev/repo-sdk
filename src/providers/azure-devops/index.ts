@@ -85,6 +85,9 @@ const CAPABILITIES: RepoCapabilities = {
   webhookEvents: ['push', 'tag_push'],
   webhookVerification: 'basic-auth',
   archiveFormats: ['zip'],
+  issues: false,
+  projects: false,
+  issueDependencies: false,
 };
 
 interface AzureProjectRef {
