@@ -82,7 +82,7 @@ const CAPABILITIES: RepoCapabilities = {
   ownedRepoFilter: true,
   commitUserRef: true,
   refSearch: true,
-  webhookEvents: ['push', 'tag_push', 'release', 'pull_request'],
+  webhookEvents: ['push', 'tag_push', 'release', 'pull_request', 'issues', 'issue_comment'],
   webhookVerification: 'hmac-sha256',
   archiveFormats: ['zip', 'tar.gz'],
   ci: true,

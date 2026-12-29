@@ -91,6 +91,12 @@ export async function POST(request: Request): Promise<Response> {
     case 'pull_request':
       // event.action is opened/synchronize/closed/...; event.pullRequest carries headSha and branches.
       break;
+    case 'issues':
+      // event.action is raw per provider (Gitea label_updated vs GitHub labeled); event.issue and event.sender.
+      break;
+    case 'issue_comment':
+      // event.comment.id is a string; event.issue and event.sender are also set.
+      break;
     case 'release':
       break;
   }

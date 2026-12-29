@@ -49,3 +49,85 @@ export function parsePullRequestWebhookFields(payload: PullRequestLikePayload): 
     },
   };
 }
+
+interface IssueLikeShape {
+  number?: number;
+  title?: string;
+  body?: string | null;
+  state?: string;
+  labels?: Array<string | { name?: string | null }> | null;
+  html_url?: string;
+  user?: { login?: string; username?: string } | null;
+  pull_request?: unknown;
+}
+
+interface CommentLikeShape {
+  id?: number | string;
+  body?: string | null;
+  html_url?: string;
+  user?: { login?: string; username?: string } | null;
+}
+
+export interface IssueCommentLikePayload {
+  action?: string;
+  number?: number;
+  issue?: IssueLikeShape | null;
+  comment?: CommentLikeShape | null;
+  sender?: { login?: string; username?: string } | null;
+  is_pull?: boolean;
+}
+
+type NormalizedWebhookIssue = NonNullable<import('../types.ts').ParsedWebhookEvent['issue']>;
+type NormalizedWebhookComment = NonNullable<import('../types.ts').ParsedWebhookEvent['comment']>;
+
+/** Normalizes GitHub and Gitea `issues` and `issue_comment` payloads (raw action preserved). */
+export function parseIssueWebhookFields(payload: IssueCommentLikePayload): {
+  action?: string;
+  sender?: string;
+  issue?: NormalizedWebhookIssue;
+  comment?: NormalizedWebhookComment;
+} {
+  const senderLogin = payload.sender?.login ?? payload.sender?.username;
+  const issueRaw = payload.issue;
+  const commentRaw = payload.comment;
+  const isPullRequest =
+    payload.is_pull === true || (issueRaw != null && issueRaw.pull_request != null);
+  const authorOf = (user?: { login?: string; username?: string } | null): string | undefined =>
+    user?.login ?? user?.username;
+  const issueAuthor = authorOf(issueRaw?.user);
+  const commentAuthor = authorOf(commentRaw?.user);
+
+  const issue: NormalizedWebhookIssue | undefined = issueRaw
+    ? {
+        number: issueRaw.number ?? payload.number ?? 0,
+        title: issueRaw.title ?? '',
+        ...(typeof issueRaw.body === 'string' ? { body: issueRaw.body } : {}),
+        state: issueRaw.state === 'closed' ? 'closed' : 'open',
+        labels: Array.isArray(issueRaw.labels)
+          ? issueRaw.labels
+              .map((label) => (typeof label === 'string' ? label : String(label?.name ?? '')))
+              .filter(Boolean)
+          : [],
+        ...(issueRaw.html_url ? { url: issueRaw.html_url } : {}),
+        ...(issueAuthor ? { author: issueAuthor } : {}),
+        ...(isPullRequest ? { isPullRequest: true } : {}),
+      }
+    : undefined;
+
+  const comment: NormalizedWebhookComment | undefined = commentRaw
+    ? {
+        id: String(commentRaw.id),
+        body: commentRaw.body != null ? String(commentRaw.body) : '',
+        ...(commentAuthor ? { author: commentAuthor } : {}),
+        ...(commentRaw.html_url ? { url: commentRaw.html_url } : {}),
+        ...(isPullRequest ? { isPullRequest: true } : {}),
+      }
+    : undefined;
+
+  return {
+    ...(typeof payload.action === 'string' ? { action: payload.action } : {}),
+    ...(senderLogin ? { sender: senderLogin } : {}),
+    ...(issue ? { issue } : {}),
+    ...(comment ? { comment } : {}),
+  };
+}

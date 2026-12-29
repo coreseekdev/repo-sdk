@@ -42,6 +42,12 @@ export async function POST(request: Request): Promise<Response> {
     case 'pull_request':
       console.log(`PR #${event.pullRequest?.number} ${event.action} on ${event.repo}`);
       break;
+    case 'issues':
+      console.log(`issue #${event.issue?.number} ${event.action} by ${event.sender} on ${event.repo}`);
+      break;
+    case 'issue_comment':
+      console.log(`comment ${event.comment?.id} ${event.action} on issue #${event.issue?.number}`);
+      break;
     case 'release':
       console.log(`release in ${event.repo}`);
       break;
@@ -137,9 +143,12 @@ compared against that header in constant time.
 
 <TypeTable
   type={{
-    type: { type: "'push' | 'tag_push' | 'release' | 'pull_request' | 'ping' | 'unknown'", description: 'The normalized event type. Unrecognized events map to unknown.' },
-    action: { type: 'string', required: false, description: 'Action name on pull_request deliveries (opened, synchronize, closed, reopened, ready_for_review, ...).' },
+    type: { type: "'push' | 'tag_push' | 'release' | 'pull_request' | 'issues' | 'issue_comment' | 'ping' | 'unknown'", description: 'The normalized event type. Unrecognized events map to unknown.' },
+    action: { type: 'string', required: false, description: 'Raw action name on pull_request, issues, and issue_comment deliveries (for example opened, closed, labeled on GitHub or label_updated on Gitea). Preserved verbatim per provider.' },
     pullRequest: { type: '{ number, title, state, draft, merged, headBranch, headSha, baseBranch, url? }', required: false, description: 'Normalized pull request summary present when type is pull_request.' },
+    issue: { type: '{ number: number; title: string; body?: string; state: IssueState; labels: string[]; url?: string; author?: string; isPullRequest?: boolean }', required: false, description: 'Normalized issue summary on issues and issue_comment deliveries. isPullRequest is true only when the issue is a pull request.' },
+    comment: { type: '{ id: string; body: string; author?: string; url?: string; isPullRequest?: boolean }', required: false, description: 'Normalized comment on issue_comment deliveries. id is stringified; isPullRequest is true when the comment is on a pull request.' },
+    sender: { type: 'string', required: false, description: 'Login/username of the actor (sender.login) that triggered the delivery. Useful for bots ignoring their own events.' },
     repo: { type: 'string', required: false, description: 'The repository path, when present in the payload.' },
     ref: { type: 'string', required: false, description: 'The git ref (e.g. refs/heads/main or refs/tags/v1.0.0). Accepted as-is by refs.resolve.' },
     commits: { type: '{ sha: string; message?: string }[]', required: false, description: 'The commits in the delivery, when present.' },
@@ -158,6 +167,69 @@ acting on the parsed event.
 `ref` comes back fully qualified (`refs/heads/main`, `refs/tags/v1.0.0`) and is accepted as-is by
 `refs.resolve`, so a delivery can be turned into a commit in one call — see
 [Resolving refs](/docs/guides/resolving-refs).
+
+### Issue and comment deliveries
+
+`issues` and `issue_comment` are supported for receiving and subscription on GitHub and Gitea. On an
+`issues` delivery, `event.issue` holds the current issue snapshot (`labels` is always the authoritative
+list of label names on the issue, even when the action is a label change). On an `issue_comment`
+delivery, `event.comment` holds the comment (with a string `id`) and `event.issue` holds the issue or
+pull request it belongs to. Optional fields such as `body` (when null on the wire), `url`, `author`, and
+`isPullRequest` are omitted when absent rather than set to empty placeholders.
+
+A typical normalized `issues` event looks like:
+
+```ts
+{
+  type: 'issues',
+  repo: 'octo-org/hello-world',
+  action: 'opened', // or Gitea's 'label_updated', 'deleted', ...
+  issue: {
+    number: 42,
+    title: 'Webhook payload probe',
+    body: 'Initial body',
+    state: 'open', // 'open' | 'closed'
+    labels: ['backend'],
+    url: 'https://github.com/octo-org/hello-world/issues/42',
+    author: 'alice',
+  },
+  sender: 'bob',
+  deliveryId: '...',
+  raw: {/* untouched provider payload */},
+}
+```
+
+`action` is the raw provider string — it is **not** mapped to a common vocabulary. Callers must branch
+on the values of the provider they subscribed to:
+
+| Event           | GitHub actions                                                                        | Gitea actions                                                                        |
+| --------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `issues`        | `opened`, `edited`, `closed`, `reopened`, `assigned`, `unassigned`, `labeled`, `unlabeled`, `deleted`, ... | `opened`, `edited`, `closed`, `reopened`, `assigned`, `label_updated`, `deleted`, ... |
+| `issue_comment` | `created`, `edited`, `deleted`                                                        | `created`, `edited`, `deleted`                                                       |
+
+Key differences to handle explicitly:
+
+- **Label changes:** GitHub reports `labeled` and `unlabeled`; Gitea reports **`label_updated`** (with
+  no single changed-label field — read `event.issue.labels` for the current labels).
+- **Comment actions:** both providers use **`created`** (not `create`), `edited`, and `deleted`.
+- **Pull requests in issue feeds:** issue endpoints mix PRs into issues, so check
+  `event.issue?.isPullRequest` (and `event.comment?.isPullRequest` on `issue_comment`) when you only
+  want plain issues. Both are set to `true` on PR deliveries and omitted otherwise.
+- **Deleted issues:** branch on `event.action === 'deleted'` rather than `event.issue.state` — Gitea
+  `deleted` payloads still carry the issue's last open/closed state.
+- **Bot loops and retries:** ignore self-triggered deliveries with `event.sender` (compare against your
+  bot's login) and de-duplicate with `event.deliveryId`.
+
+```ts
+if (
+  (event.type === 'issues' || event.type === 'issue_comment') &&
+  event.issue &&
+  !event.issue.isPullRequest &&
+  event.sender !== process.env.BOT_LOGIN
+) {
+  await handleIssueActivity(event.issue, event.action);
+}
+```
 
 <Card title="Reference: Provider support" icon="table" href="/docs/reference/provider-support">
   The full feature-by-provider matrix, including webhooks.

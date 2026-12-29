@@ -1,5 +1,10 @@
 import type { IncomingWebhookRequest, ParsedWebhookEvent } from '../../types.ts';
-import { headShaOrUndefined, parsePullRequestWebhookFields } from '../../webhooks/parse.ts';
+import {
+  headShaOrUndefined,
+  parseIssueWebhookFields,
+  parsePullRequestWebhookFields,
+  type IssueCommentLikePayload,
+} from '../../webhooks/parse.ts';
 import {
   toIncomingWebhook,
   verifyHmacSignature,
@@ -8,7 +13,7 @@ import {
 
 export type { VerifyWebhookParams } from '../../webhooks/verify.ts';
 
-interface GitHubWebhookPayload {
+interface GitHubWebhookPayload extends IssueCommentLikePayload {
   ref?: string;
   ref_type?: string;
   after?: string;
@@ -54,6 +59,10 @@ export async function parseWebhookEvent(
     type = 'release';
   } else if (eventName === 'pull_request') {
     type = 'pull_request';
+  } else if (eventName === 'issues') {
+    type = 'issues';
+  } else if (eventName === 'issue_comment') {
+    type = 'issue_comment';
   } else if (eventName === 'ping') {
     type = 'ping';
   }
@@ -69,6 +78,7 @@ export async function parseWebhookEvent(
     commits,
     headCommitSha: headShaOrUndefined(payload.after),
     ...(type === 'pull_request' ? parsePullRequestWebhookFields(payload) : {}),
+    ...(type === 'issues' || type === 'issue_comment' ? parseIssueWebhookFields(payload) : {}),
     deliveryId: incoming.headers['x-github-delivery'],
     webhookId: incoming.headers['x-github-hook-id'],
     raw: payload,

@@ -54,7 +54,8 @@ await client.repos.list({ query: 'app' }); // throws RepoError with code 'unsupp
 
 `capabilities` is a `Partial<RepoCapabilities>` merged over the full-featured defaults — override only
 what your test needs. Check the [capability matrix](/docs/reference/capability-matrix) for what each
-real provider supports.
+real provider supports. By default the in-memory provider's `webhookEvents` include `push`, `tag_push`,
+`release`, `pull_request`, `issues`, and `issue_comment`.
 
 ## The seed shape
 
@@ -99,7 +100,7 @@ const provider = createInMemoryProvider({
     'acme/app': [{ name: 'v1.0.0', sha: 'c1', isAnnotated: true, date: new Date('2024-01-01') }],
   },
   webhooks: {
-    'acme/app': [{ url: 'https://example.com/hook', events: ['push'] }],
+    'acme/app': [{ url: 'https://example.com/hook', events: ['push', 'issues', 'issue_comment'] }],
   },
 });
 ```

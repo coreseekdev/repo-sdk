@@ -65,6 +65,12 @@ export async function POST(request: Request): Promise<Response> {
     case 'pull_request':
       console.log(`PR #${event.pullRequest?.number} ${event.action}`);
       break;
+    case 'issues':
+      console.log(`issue #${event.issue?.number} ${event.action} by ${event.sender}`);
+      break;
+    case 'issue_comment':
+      console.log(`comment ${event.comment?.id} ${event.action} on issue #${event.issue?.number}`);
+      break;
     case 'release':
       console.log(`release in ${event.repo}`);
       break;
@@ -96,7 +102,9 @@ const valid = await verifyWebhook({ headers, body, secret: process.env.WEBHOOK_S
 
 `parseWebhookEvent` normalizes each provider's payload into a single `ParsedWebhookEvent` shape, so downstream code does not care which host sent it:
 
-- `type` is one of `push`, `tag_push`, `release`, `pull_request`, `ping`, or `unknown` (GitHub also emits `pull_request` deliveries with `event.pullRequest`). Unrecognized events map to `unknown`.
+- `type` is one of `push`, `tag_push`, `release`, `pull_request`, `issues`, `issue_comment`, `ping`, or `unknown` (GitHub and Gitea issue deliveries carry `event.issue`, and `issue_comment` also carries `event.comment`). Unrecognized events map to `unknown`.
+- `action` is the raw action string on `pull_request`, `issues`, and `issue_comment` deliveries (for example GitHub `labeled` vs Gitea `label_updated`, and `created` for new comments on both).
+- `sender` is the login of the actor that triggered the delivery, so bots can ignore their own events.
 - `repo` is the repository path, when present in the payload.
 - `ref` is the git ref, such as `refs/heads/main` or `refs/tags/v1.0.0`.
 - `commits` is an array of `{ sha, message }` for the delivery, when present.

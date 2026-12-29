@@ -78,7 +78,7 @@ describe('createInMemoryProvider through createClient', () => {
       tagDates: true,
       repoSearch: true,
       ownedRepoFilter: true,
-      webhookEvents: ['push', 'tag_push', 'release', 'pull_request'],
+      webhookEvents: ['push', 'tag_push', 'release', 'pull_request', 'issues', 'issue_comment'],
       webhookVerification: 'hmac-sha256',
       archiveFormats: ['zip', 'tar.gz'],
     });

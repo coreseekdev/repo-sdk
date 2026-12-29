@@ -38,7 +38,7 @@ const client = createClient({ provider: github({ auth: { token } }) });
 
 client.capabilities.tagDates; // false for GitHub
 client.capabilities.archiveFormats; // ['zip', 'tar.gz']
-client.capabilities.webhookEvents; // ['push', 'tag_push', 'release']
+client.capabilities.webhookEvents; // ['push', 'tag_push', 'release', 'pull_request', 'issues', 'issue_comment'] (GitHub)
 ```
 
 ## Capability gating
@@ -91,7 +91,7 @@ if (client.capabilities.webhookEvents.includes('release')) {
 | Owned filter (`owned`) | ✓                         | ✓                         | ✓                | ✗                | ✓                         | ✗           |
 | Commit author identity (`author.user`) | ✓         | ✗                         | ✓                | ✗                | ✓                         | ✗           |
 | Ref search             | ✓                         | ✓                         | ✓                | ✓                | ✓                         | ✓           |
-| Webhook events         | push, tag_push, release, pull_request   | push, tag_push, release   | push, tag_push   | push, tag_push   | push, tag_push, release, pull_request   | — (none)    |
+| Webhook events         | push, tag_push, release, pull_request, issues, issue_comment   | push, tag_push, release   | push, tag_push   | push, tag_push   | push, tag_push, release, pull_request, issues, issue_comment   | — (none)    |
 | CI status (`client.ci`)| ✓ (statuses + check runs) | ✗ | ✗ | ✗ | ✓ (commit statuses) | ✗ |
 | Webhook verification   | HMAC-SHA256               | shared token              | HMAC-SHA256      | basic auth       | HMAC-SHA256               | none        |
 | Archive formats        | zip, tar.gz               | zip, tar.gz               | zip, tar.gz      | zip              | zip, tar.gz               | — (none)    |

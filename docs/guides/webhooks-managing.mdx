@@ -11,7 +11,7 @@ throws `unsupported` before any request is made.
 
 ## Normalized events
 
-`repo-sdk` normalizes webhook events to four types. Not every provider supports all four — the SDK maps
+`repo-sdk` normalizes webhook events to six subscription types. Not every provider supports all six — the SDK maps
 each to the provider's native trigger:
 
 | Event      | Meaning                        | GitHub | GitLab | Bitbucket | Azure DevOps | Gitea |
@@ -20,6 +20,8 @@ each to the provider's native trigger:
 | `tag_push` | A tag is created or deleted    |   ✓    |   ✓    |     ✓     |      ✓       |   ✓   |
 | `release`  | A release is published         |   ✓    |   ✓    |     ✗     |      ✗       |   ✓   |
 | `pull_request` | A pull request is opened, closed, or updated | ✓ | ✗ | ✗ | ✗ | ✓ |
+| `issues`   | An issue is opened, closed, labeled, or otherwise updated | ✓ | ✗ | ✗ | ✗ | ✓ |
+| `issue_comment` | A comment on an issue or pull request is created, edited, or deleted | ✓ | ✗ | ✗ | ✗ | ✓ |
 
 :::note
 The git-http provider has no webhook API — every `client.webhooks.*` call throws `unsupported`. Poll
@@ -33,7 +35,7 @@ const hook = await client.webhooks.create({
   repo: 'capawesome-team/repo-sdk',
   url: 'https://example.com/hooks/repo',
   secret: process.env.WEBHOOK_SECRET,
-  events: ['push', 'tag_push', 'release'],
+  events: ['push', 'tag_push', 'release', 'issues', 'issue_comment'],
 });
 ```
 
@@ -41,7 +43,7 @@ const hook = await client.webhooks.create({
   type={{
     repo: { type: 'string', description: 'The repository, in the provider path form.' },
     url: { type: 'string', description: 'The endpoint the provider will POST events to.' },
-    events: { type: 'WebhookEventType[]', description: "Events to subscribe to — 'push' | 'tag_push' | 'release' | 'pull_request'." },
+    events: { type: 'WebhookEventType[]', description: "Events to subscribe to — 'push' | 'tag_push' | 'release' | 'pull_request' | 'issues' | 'issue_comment'." },
     secret: { type: 'string', required: false, description: 'Signing/verification secret. Store it — you need the same value to verify incoming deliveries.' },
     active: { type: 'boolean', required: false, description: 'Whether the hook is active. Defaults to true.' },
   }}
@@ -86,6 +88,9 @@ via its Azure-only `header` option when [verifying deliveries](/docs/guides/webh
 
 :::warning
 - **Bitbucket and Azure DevOps have no `release` event.** Requesting it throws `unsupported`.
+- **Only GitHub and Gitea support `pull_request`, `issues`, and `issue_comment` events.** Requesting
+  them on GitLab, Bitbucket, or Azure DevOps throws `unsupported`. Both `'issues'` and `'issue_comment'`
+  are sent to GitHub and Gitea under those exact native event names and round-trip unchanged.
 - **Azure DevOps delivers branch and tag pushes through a single `git.push` subscription** and cannot
   filter to a subset, so `webhooks.create` requires **both** `push` and `tag_push` together — a strict
   subset like `['push']` throws `unsupported`.

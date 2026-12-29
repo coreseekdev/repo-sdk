@@ -1,7 +1,8 @@
 export type ProviderName =
   'github' | 'gitlab' | 'bitbucket' | 'azure-devops' | 'gitea' | 'git-http';
 
-export type WebhookEventType = 'push' | 'tag_push' | 'release' | 'pull_request';
+export type WebhookEventType =
+  'push' | 'tag_push' | 'release' | 'pull_request' | 'issues' | 'issue_comment';
 
 export type ArchiveFormat = 'zip' | 'tar.gz';
 
@@ -161,7 +162,7 @@ export interface ParsedWebhookEvent {
   commits?: { sha: string; message?: string }[];
   /** SHA the ref points to after the push; undefined when the push deleted the ref. */
   headCommitSha?: string;
-  /** Action name for action-based deliveries such as pull_request (opened, synchronize, closed, ...). */
+  /** Action name for action-based deliveries (pull_request, issues, issue_comment). Raw provider string: GitHub label changes use `labeled`/`unlabeled` while Gitea uses `label_updated`. */
   action?: string;
   /** Pull request summary on `type: 'pull_request'` deliveries. */
   pullRequest?: {
@@ -175,6 +176,27 @@ export interface ParsedWebhookEvent {
     baseBranch: string;
     url?: string;
   };
+  /** Issue summary on `issues` and `issue_comment` deliveries. `isPullRequest` is set only for PR-backed issues/comments. */
+  issue?: {
+    number: number;
+    title: string;
+    body?: string;
+    state: IssueState;
+    labels: string[];
+    url?: string;
+    author?: string;
+    isPullRequest?: boolean;
+  };
+  /** Comment summary on `issue_comment` deliveries. `id` is stringified from the provider's numeric id. */
+  comment?: {
+    id: string;
+    body: string;
+    author?: string;
+    url?: string;
+    isPullRequest?: boolean;
+  };
+  /** Login of the actor (`sender.login`) that triggered the webhook. */
+  sender?: string;
   deliveryId?: string;
   /** Provider-assigned identifier of the webhook registration that produced this delivery. */
   webhookId?: string;

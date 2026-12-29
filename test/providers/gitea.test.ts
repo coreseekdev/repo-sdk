@@ -792,7 +792,7 @@ describe('parseWebhookEvent', () => {
     expect(release.type).toBe('release');
 
     const other = await parseWebhookEvent({
-      headers: { 'x-gitea-event': 'issues' },
+      headers: { 'x-gitea-event': 'member' },
       body: JSON.stringify({}),
     });
     expect(other.type).toBe('unknown');

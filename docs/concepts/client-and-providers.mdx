@@ -48,6 +48,10 @@ The client also exposes two read-only fields derived from the provider:
   }}
 />
 
+`client.webhooks` accepts normalized `WebhookEventType` values (`push`, `tag_push`, `release`,
+`pull_request`, `issues`, `issue_comment`), gated by `client.capabilities.webhookEvents`. See the
+[capability matrix](/docs/reference/capability-matrix) for each provider's supported subset.
+
 ## Provider factories
 
 Each provider ships a factory on its own subpath. A factory validates its options and returns a

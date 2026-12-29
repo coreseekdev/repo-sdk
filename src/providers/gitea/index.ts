@@ -81,7 +81,7 @@ const CAPABILITIES: RepoCapabilities = {
   ownedRepoFilter: true,
   commitUserRef: true,
   refSearch: true,
-  webhookEvents: ['push', 'tag_push', 'release', 'pull_request'],
+  webhookEvents: ['push', 'tag_push', 'release', 'pull_request', 'issues', 'issue_comment'],
   webhookVerification: 'hmac-sha256',
   archiveFormats: ['zip', 'tar.gz'],
   ci: true,
@@ -381,6 +381,8 @@ function toGiteaEvents(events: WebhookEventType[]): string[] {
       result.add('delete');
     } else if (event === 'release') result.add('release');
     else if (event === 'pull_request') result.add('pull_request');
+    else if (event === 'issues') result.add('issues');
+    else if (event === 'issue_comment') result.add('issue_comment');
   }
   return [...result];
 }
@@ -392,6 +394,8 @@ function fromGiteaEvents(events: string[]): WebhookEventType[] {
     else if (event === 'create' || event === 'delete') result.add('tag_push');
     else if (event === 'release') result.add('release');
     else if (event === 'pull_request') result.add('pull_request');
+    else if (event === 'issues') result.add('issues');
+    else if (event === 'issue_comment') result.add('issue_comment');
   }
   return [...result];
 }
