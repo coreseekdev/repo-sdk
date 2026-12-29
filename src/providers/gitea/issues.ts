@@ -95,40 +95,41 @@ function toComment(value: unknown) {
   };
 }
 
+// Gitea CreateIssueOption.labels requires label IDs; IssueLabelsOption on PUT accepts names or IDs
+// and we pass resolved IDs consistently so unknown labels fail loudly instead of disappearing.
+export async function resolveGiteaLabelIds(
+  http: HttpClient,
+  repo: string,
+  names: string[],
+  signal?: AbortSignal,
+): Promise<number[]> {
+  if (!names.length) return [];
+  const { data } = await http.json(
+    `/repos/${repo}/labels`,
+    (b) => (Array.isArray(b) ? (b as Array<{ id: number; name: string }>) : []),
+    { query: { limit: 100 }, signal },
+  );
+  const byName = new Map<string, number>();
+  for (const l of data) byName.set(l.name, l.id);
+  const missing = names.filter((n) => !byName.has(n));
+  if (missing.length) {
+    throw new RepoError(`Unknown labels in ${repo}: ${missing.join(', ')}`, {
+      code: 'validation',
+      provider: 'gitea',
+    });
+  }
+  return names.map((n) => byName.get(n)!);
+}
+
 export function createGiteaIssueMethods(http: HttpClient, baseUrl: string): Required<Methods> {
   function issueBase(repo: string, number: number): string {
     return `/repos/${repo}/issues/${encodeURIComponent(String(number))}`;
   }
 
-  // Gitea CreateIssueOption.labels requires label IDs; IssueLabelsOption on PUT accepts names or IDs
-  // and we pass resolved IDs consistently so unknown labels fail loudly instead of disappearing.
-  async function resolveLabelIds(
-    repo: string,
-    names: string[],
-    signal?: AbortSignal,
-  ): Promise<number[]> {
-    if (!names.length) return [];
-    const { data } = await http.json(
-      `/repos/${repo}/labels`,
-      (b) => (Array.isArray(b) ? (b as Array<{ id: number; name: string }>) : []),
-      { query: { limit: 100 }, signal },
-    );
-    const byName = new Map<string, number>();
-    for (const l of data) byName.set(l.name, l.id);
-    const missing = names.filter((n) => !byName.has(n));
-    if (missing.length) {
-      throw new RepoError(`Unknown labels in ${repo}: ${missing.join(', ')}`, {
-        code: 'validation',
-        provider: 'gitea',
-      });
-    }
-    return names.map((n) => byName.get(n)!);
-  }
-
   async function setIssueLabelsImpl(
     params: Parameters<NonNullable<RepoProvider['setIssueLabels']>>[0],
   ) {
-    const ids = await resolveLabelIds(params.repo, params.labels, params.signal);
+    const ids = await resolveGiteaLabelIds(http, params.repo, params.labels, params.signal);
     await http.raw(`${issueBase(params.repo, params.number)}/labels`, {
       method: 'PUT',
       body: { labels: ids },
@@ -180,7 +181,7 @@ export function createGiteaIssueMethods(http: HttpClient, baseUrl: string): Requ
     async createIssue(params) {
       const labels =
         params.labels !== undefined
-          ? await resolveLabelIds(params.repo, params.labels, params.signal)
+          ? await resolveGiteaLabelIds(http, params.repo, params.labels, params.signal)
           : undefined;
       const { data } = await http.json(
         `/repos/${params.repo}/issues`,
@@ -213,7 +214,7 @@ export function createGiteaIssueMethods(http: HttpClient, baseUrl: string): Requ
         });
       }
       if (params.labels !== undefined) {
-        const ids = await resolveLabelIds(params.repo, params.labels, params.signal);
+        const ids = await resolveGiteaLabelIds(http, params.repo, params.labels, params.signal);
         await http.raw(`${issueBase(params.repo, params.number)}/labels`, {
           method: 'PUT',
           body: { labels: ids },

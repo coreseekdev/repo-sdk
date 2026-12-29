@@ -9,6 +9,8 @@ import type {
   CreateIssueCommentParams,
   CreateIssueParams,
   CreateProjectParams,
+  CreatePullReviewParams,
+  CreatePullParams,
   CreateWebhookParams,
   DeleteWebhookParams,
   DownloadArchiveParams,
@@ -18,6 +20,9 @@ import type {
   GetCloneUrlParams,
   GetCommitParams,
   GetIssueParams,
+  GetPullByBranchesParams,
+  GetPullDiffParams,
+  GetPullParams,
   GetRepositoryParams,
   GetTagParams,
   GetWebhookParams,
@@ -30,10 +35,13 @@ import type {
   ListIssuesParams,
   ListNamespacesParams,
   ListProjectItemsParams,
+  ListPullsParams,
   ListProjectsParams,
   ListRepositoriesParams,
   ListTagsParams,
   ListWebhooksParams,
+  MergePullParams,
+  MergePullResult,
   MoveProjectItemParams,
   MutateIssueDependencyParams,
   Namespace,
@@ -42,6 +50,10 @@ import type {
   ProjectColumn,
   ProjectItem,
   ProjectTargetParams,
+  PullFile,
+  PullRequest,
+  PullReview,
+  PullTargetParams,
   RepoCapabilities,
   RepoProvider,
   ProviderName,
@@ -50,10 +62,12 @@ import type {
   RefType,
   Repository,
   ResolveRefParams,
+  RequestReviewersParams,
   SearchRefsParams,
   SetIssueLabelsParams,
   Tag,
   UpdateIssueParams,
+  UpdatePullParams,
   UpdateWebhookParams,
   Webhook,
   WebhookEventType,
@@ -121,6 +135,25 @@ export interface RepoClient {
     listDependencies(params: IssueDependenciesParams): Promise<Issue[]>;
     addDependency(params: MutateIssueDependencyParams): Promise<void>;
     removeDependency(params: MutateIssueDependencyParams): Promise<void>;
+  };
+  pulls: {
+    list(params: ListPullsParams): Promise<Page<PullRequest>>;
+    listAll(params: Omit<ListPullsParams, 'cursor'>): AsyncGenerator<PullRequest, void>;
+    get(params: GetPullParams): Promise<PullRequest>;
+    getByBranches(params: GetPullByBranchesParams): Promise<PullRequest[]>;
+    create(params: CreatePullParams): Promise<PullRequest>;
+    update(params: UpdatePullParams): Promise<PullRequest>;
+    close(params: GetPullParams): Promise<PullRequest>;
+    merge(params: MergePullParams): Promise<MergePullResult>;
+    updateBranch(params: PullTargetParams): Promise<PullRequest>;
+    listCommits(params: PullTargetParams): Promise<Page<Commit>>;
+    listAllCommits(params: Omit<PullTargetParams, 'cursor'>): AsyncGenerator<Commit, void>;
+    listFiles(params: PullTargetParams): Promise<Page<PullFile>>;
+    listAllFiles(params: Omit<PullTargetParams, 'cursor'>): AsyncGenerator<PullFile, void>;
+    getDiff(params: GetPullDiffParams): Promise<string>;
+    listReviews(params: PullTargetParams): Promise<Page<PullReview>>;
+    createReview(params: CreatePullReviewParams): Promise<PullReview>;
+    requestReviewers(params: RequestReviewersParams): Promise<PullRequest>;
   };
   projects: {
     list(params?: ListProjectsParams): Promise<Page<Project>>;
@@ -636,6 +669,177 @@ export function createClient(options: CreateClientOptions): RepoClient {
           'issue dependencies',
         );
         return withRetry(() => provider.removeIssueDependency!(params));
+      },
+    },
+    pulls: {
+      list: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireFeature(
+          provider.capabilities.pulls && provider.listPulls !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.listPulls!(params));
+      },
+      listAll: (params) =>
+        listAllOf(params, (p) => {
+          requireNonEmpty(p.repo, 'repo');
+          requireFeature(
+            provider.capabilities.pulls && provider.listPulls !== undefined,
+            'pull requests',
+          );
+          return provider.listPulls!(p);
+        }),
+      get: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.pulls && provider.getPull !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.getPull!(params));
+      },
+      getByBranches: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNonEmpty(params.base, 'base');
+        requireNonEmpty(params.head, 'head');
+        requireFeature(
+          provider.capabilities.pulls && provider.getPullByBranches !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.getPullByBranches!(params));
+      },
+      create: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNonEmpty(params.title, 'title');
+        requireNonEmpty(params.head, 'head');
+        requireNonEmpty(params.base, 'base');
+        requireFeature(
+          provider.capabilities.pulls && provider.createPull !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.createPull!(params));
+      },
+      update: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.pulls && provider.updatePull !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.updatePull!(params));
+      },
+      close: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.pulls && provider.updatePull !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.updatePull!({ ...params, state: 'closed' }));
+      },
+      merge: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        if (
+          params.mergeMethod !== undefined &&
+          !(['merge', 'squash', 'rebase'] as const).includes(params.mergeMethod)
+        ) {
+          fail('validation', `Unsupported merge method: ${String(params.mergeMethod)}`);
+        }
+        requireFeature(
+          provider.capabilities.pulls && provider.mergePull !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.mergePull!(params));
+      },
+      updateBranch: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.pulls && provider.updatePullBranch !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.updatePullBranch!(params));
+      },
+      listCommits: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.pulls && provider.listPullCommits !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.listPullCommits!(params));
+      },
+      listAllCommits: (params) =>
+        listAllOf(params, (p) => {
+          requireNonEmpty(p.repo, 'repo');
+          requireNumber(p.number, 'number');
+          requireFeature(
+            provider.capabilities.pulls && provider.listPullCommits !== undefined,
+            'pull requests',
+          );
+          return provider.listPullCommits!(p);
+        }),
+      listFiles: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.pulls && provider.listPullFiles !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.listPullFiles!(params));
+      },
+      listAllFiles: (params) =>
+        listAllOf(params, (p) => {
+          requireNonEmpty(p.repo, 'repo');
+          requireNumber(p.number, 'number');
+          requireFeature(
+            provider.capabilities.pulls && provider.listPullFiles !== undefined,
+            'pull requests',
+          );
+          return provider.listPullFiles!(p);
+        }),
+      getDiff: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.pulls && provider.getPullDiff !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.getPullDiff!(params));
+      },
+      listReviews: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        requireFeature(
+          provider.capabilities.pulls && provider.listPullReviews !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.listPullReviews!(params));
+      },
+      createReview: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        if (!(['approve', 'request_changes', 'comment'] as const).includes(params.event)) {
+          fail('validation', `Unsupported review event: ${String(params.event)}`);
+        }
+        requireFeature(
+          provider.capabilities.pulls && provider.createPullReview !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.createPullReview!(params));
+      },
+      requestReviewers: async (params) => {
+        requireNonEmpty(params.repo, 'repo');
+        requireNumber(params.number, 'number');
+        if (!params.reviewers || params.reviewers.length === 0) {
+          fail('validation', 'reviewers must be a non-empty array');
+        }
+        requireFeature(
+          provider.capabilities.pulls && provider.requestPullReviewers !== undefined,
+          'pull requests',
+        );
+        return withRetry(() => provider.requestPullReviewers!(params));
       },
     },
     projects: {

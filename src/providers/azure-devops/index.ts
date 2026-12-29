@@ -87,6 +87,7 @@ const CAPABILITIES: RepoCapabilities = {
   archiveFormats: ['zip'],
   issues: false,
   projects: false,
+  pulls: false,
   issueDependencies: false,
 };
 

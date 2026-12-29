@@ -7,6 +7,7 @@ import {
 import { API_VERSION, DEFAULT_BASE_URL, mapError, nextCursor } from './common.ts';
 import { codeFromStatus, RepoError } from '../../errors.ts';
 import { createGitHubIssueMethods } from './issues.ts';
+import { createGitHubPullMethods } from './pulls.ts';
 import { createGitHubProjectMethods } from './projects.ts';
 import {
   expectArray,
@@ -121,6 +122,7 @@ const CAPABILITIES: Omit<RepoCapabilities, 'userProfile'> = {
   archiveFormats: ['zip', 'tar.gz'],
   issues: true,
   projects: true,
+  pulls: true,
   issueDependencies: false,
 };
 
@@ -672,6 +674,7 @@ export function github(options: GitHubProviderOptions): GitHubRepoProvider {
     // Installation tokens have no user identity, so `/user` 403s under App auth.
     capabilities: { ...CAPABILITIES, userProfile: tokenSource.kind === 'token' },
     ...createGitHubIssueMethods(http, baseUrl),
+    ...createGitHubPullMethods(http, baseUrl),
     ...createGitHubProjectMethods(http, baseUrl),
 
     async getAuthenticatedUser(params: GetAuthenticatedUserParams): Promise<AuthenticatedUser> {

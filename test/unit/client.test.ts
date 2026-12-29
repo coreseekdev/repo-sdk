@@ -32,6 +32,7 @@ function fakeProvider(overrides: Partial<RepoProvider> = {}): RepoProvider {
       archiveFormats: ['zip', 'tar.gz'],
       issues: false,
       projects: false,
+      pulls: false,
       issueDependencies: false,
     },
     getAuthenticatedUser: notImplemented,

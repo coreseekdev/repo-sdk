@@ -1,5 +1,6 @@
 import { RepoError } from '../../errors.ts';
 import { createGiteaIssueMethods } from './issues.ts';
+import { createGiteaPullMethods } from './pulls.ts';
 import { createGiteaProjectMethods } from './projects.ts';
 import {
   expectArray,
@@ -84,6 +85,7 @@ const CAPABILITIES: RepoCapabilities = {
   archiveFormats: ['zip', 'tar.gz'],
   issues: true,
   projects: true,
+  pulls: true,
   issueDependencies: true,
 };
 
@@ -496,6 +498,7 @@ export function gitea(options: GiteaProviderOptions): RepoProvider {
     name: 'gitea',
     capabilities: CAPABILITIES,
     ...createGiteaIssueMethods(http, baseUrl),
+    ...createGiteaPullMethods(http, baseUrl),
     ...createGiteaProjectMethods(http, baseUrl),
 
     async getAuthenticatedUser(params: GetAuthenticatedUserParams): Promise<AuthenticatedUser> {

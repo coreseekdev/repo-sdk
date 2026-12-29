@@ -72,6 +72,7 @@ const CAPABILITIES: RepoCapabilities = {
   archiveFormats: ['zip', 'tar.gz'],
   issues: false,
   projects: false,
+  pulls: false,
   issueDependencies: false,
 };
 

@@ -50,6 +50,7 @@ const CAPABILITIES: RepoCapabilities = {
   archiveFormats: [],
   issues: false,
   projects: false,
+  pulls: false,
   issueDependencies: false,
 };
 

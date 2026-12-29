@@ -326,6 +326,8 @@ export interface RepoCapabilities {
   issues: boolean;
   /** Whether the provider supports project boards (client.projects). */
   projects: boolean;
+  /** Whether the provider supports pull requests (client.pulls). */
+  pulls: boolean;
   /** Whether the provider exposes native issue blocking dependencies. */
   issueDependencies: boolean;
 }
@@ -372,6 +374,19 @@ export interface RepoProvider {
   listProjectColumns?(params: ProjectTargetParams): Promise<ProjectColumn[]>;
   listProjectItems?(params: ListProjectItemsParams): Promise<ProjectItem[]>;
   moveProjectItem?(params: MoveProjectItemParams): Promise<void>;
+  listPulls?(params: ListPullsParams): Promise<Page<PullRequest>>;
+  getPull?(params: GetPullParams): Promise<PullRequest>;
+  getPullByBranches?(params: GetPullByBranchesParams): Promise<PullRequest[]>;
+  createPull?(params: CreatePullParams): Promise<PullRequest>;
+  updatePull?(params: UpdatePullParams): Promise<PullRequest>;
+  mergePull?(params: MergePullParams): Promise<MergePullResult>;
+  updatePullBranch?(params: PullTargetParams): Promise<PullRequest>;
+  listPullCommits?(params: PullTargetParams): Promise<Page<Commit>>;
+  listPullFiles?(params: PullTargetParams): Promise<Page<PullFile>>;
+  getPullDiff?(params: GetPullDiffParams): Promise<string>;
+  listPullReviews?(params: PullTargetParams): Promise<Page<PullReview>>;
+  createPullReview?(params: CreatePullReviewParams): Promise<PullReview>;
+  requestPullReviewers?(params: RequestReviewersParams): Promise<PullRequest>;
 }
 
 export type IssueState = 'open' | 'closed';
@@ -570,4 +585,168 @@ export interface MoveProjectItemParams extends ProjectTargetParams {
   /** Target column ID from `ProjectColumn.id`. */
   columnId: string;
   position?: number;
+}
+
+export type PullState = 'open' | 'closed';
+export type MergeMethod = 'merge' | 'squash' | 'rebase';
+export type ReviewEvent = 'approve' | 'request_changes' | 'comment';
+
+export interface PullRequest {
+  /** Global numeric ID as a string. */
+  id: string;
+  /** Repository-local PR number (index on Gitea). */
+  number: number;
+  nodeId?: string;
+  repo: string;
+  title: string;
+  body: string;
+  state: PullState;
+  draft: boolean;
+  merged: boolean;
+  mergedAt?: Date;
+  mergeCommitSha?: string;
+  mergeable?: boolean;
+  mergeableState?: string;
+  head: { ref: string; sha: string; repo?: string };
+  base: { ref: string; sha?: string; repo?: string };
+  labels: string[];
+  assignees: string[];
+  requestedReviewers?: string[];
+  author?: string;
+  url?: string;
+  diffUrl?: string;
+  patchUrl?: string;
+  additions?: number;
+  deletions?: number;
+  changedFiles?: number;
+  createdAt?: Date;
+  updatedAt?: Date;
+  closedAt?: Date;
+  raw: unknown;
+}
+
+export interface PullFile {
+  path: string;
+  previousPath?: string;
+  /** Normalized status: added | modified | removed | renamed (plus provider-specific values verbatim). */
+  status: string;
+  additions: number;
+  deletions: number;
+  changes?: number;
+  /** Present on GitHub; Gitea files endpoints omit inline patches. */
+  patch?: string;
+  sha?: string;
+  url?: string;
+  raw: unknown;
+}
+
+export interface PullReview {
+  id: string;
+  author?: string;
+  /** Normalized lowercase state: approved | changes_requested | commented | pending (raw value lowercased otherwise). */
+  state: string;
+  body?: string;
+  commitId?: string;
+  url?: string;
+  submittedAt?: Date;
+  raw: unknown;
+}
+
+export interface MergePullResult {
+  merged: boolean;
+  sha?: string;
+  message?: string;
+  raw?: unknown;
+}
+
+export interface ListPullsParams {
+  repo: string;
+  state?: PullState | 'all';
+  base?: string;
+  head?: string;
+  cursor?: string;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
+export interface GetPullParams {
+  repo: string;
+  number: number;
+  signal?: AbortSignal;
+}
+
+export interface GetPullByBranchesParams {
+  repo: string;
+  base: string;
+  head: string;
+  /** Defaults to `'open'` for workflow lookups. */
+  state?: PullState | 'all';
+  signal?: AbortSignal;
+}
+
+export interface CreatePullParams {
+  repo: string;
+  title: string;
+  head: string;
+  base: string;
+  body?: string;
+  draft?: boolean;
+  labels?: string[];
+  assignees?: string[];
+  signal?: AbortSignal;
+}
+
+export interface UpdatePullParams {
+  repo: string;
+  number: number;
+  title?: string;
+  body?: string;
+  base?: string;
+  state?: PullState;
+  draft?: boolean;
+  labels?: string[];
+  assignees?: string[];
+  signal?: AbortSignal;
+}
+
+export interface MergePullParams {
+  repo: string;
+  number: number;
+  mergeMethod?: MergeMethod;
+  commitTitle?: string;
+  commitMessage?: string;
+  sha?: string;
+  deleteBranchAfterMerge?: boolean;
+  signal?: AbortSignal;
+}
+
+export interface PullTargetParams {
+  repo: string;
+  number: number;
+  cursor?: string;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
+export interface GetPullDiffParams {
+  repo: string;
+  number: number;
+  format?: 'diff' | 'patch';
+  signal?: AbortSignal;
+}
+
+export interface CreatePullReviewParams {
+  repo: string;
+  number: number;
+  event: ReviewEvent;
+  body?: string;
+  commitId?: string;
+  signal?: AbortSignal;
+}
+
+export interface RequestReviewersParams {
+  repo: string;
+  number: number;
+  reviewers: string[];
+  signal?: AbortSignal;
 }

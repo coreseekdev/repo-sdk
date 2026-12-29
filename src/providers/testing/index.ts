@@ -7,6 +7,12 @@ import {
   type InMemoryProjectSeed,
 } from './workItems.ts';
 export type { InMemoryIssueSeed, InMemoryProjectSeed } from './workItems.ts';
+import {
+  createInMemoryPullMethods,
+  createInMemoryPullStore,
+  type InMemoryPullSeed,
+} from './pulls.ts';
+export type { InMemoryPullSeed } from './pulls.ts';
 import { decodeCursor, encodeCursor } from '../../pagination.ts';
 import { toCloneUrl } from '../shared.ts';
 import type {
@@ -32,6 +38,8 @@ import type {
   Project,
   ProjectColumn,
   ProjectItem,
+  PullRequest,
+  PullReview,
   GetWebhookParams,
   ListBranchesParams,
   ListCommitsParams,
@@ -70,6 +78,7 @@ const CAPABILITIES: RepoCapabilities = {
   archiveFormats: ['zip', 'tar.gz'],
   issues: true,
   projects: true,
+  pulls: true,
   issueDependencies: true,
 };
 
@@ -157,6 +166,7 @@ export interface InMemorySeed {
   webhooks?: Record<string, InMemoryWebhookSeed[]>;
   issues?: Record<string, InMemoryIssueSeed[]>;
   projects?: InMemoryProjectSeed[];
+  pulls?: Record<string, InMemoryPullSeed[]>;
 }
 
 export interface InMemoryProviderOptions {
@@ -179,6 +189,8 @@ export interface InMemoryState {
   projectColumns: Map<string, ProjectColumn[]>;
   projectItems: Map<string, ProjectItem[]>;
   issueDependencies: Map<string, string[]>;
+  pulls: Map<string, PullRequest[]>;
+  pullReviews: Map<string, PullReview[]>;
 }
 
 function toActor(actor: InMemoryActorSeed | undefined) {
@@ -301,9 +313,11 @@ export function createInMemoryProvider(
   }
 
   const workStore = createWorkItemStore(seed);
+  const pullStore = createInMemoryPullStore(seed.pulls);
 
   const state: InMemoryState = {
     ...workStore,
+    ...pullStore,
     namespaces: (seed.namespaces ?? []).map(normalizeNamespace),
     repositories: new Map(
       Object.entries(seed.repositories ?? {}).map(([path, repoSeed]) => [
@@ -362,6 +376,7 @@ export function createInMemoryProvider(
     capabilities,
     ...createInMemoryIssueMethods(workStore, name),
     ...createInMemoryProjectMethods(workStore, name),
+    ...createInMemoryPullMethods(pullStore, name, (repo) => state.branches.get(repo)),
 
     getAuthenticatedUser(): Promise<AuthenticatedUser> {
       const user = seed.user ?? {};

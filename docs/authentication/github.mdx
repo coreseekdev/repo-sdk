@@ -227,7 +227,7 @@ Pick the token scope for what you'll do.
   management. For public repositories only, `public_repo` covers the reads — add `admin:repo_hook` if
   you also manage webhooks.
 - **`read:org`** — required to list organization namespaces.
-- **`project`** — required for `client.projects` (ProjectsV2 reads and writes, plus the GraphQL project creation helper); issues read/write uses `repo` (or `public_repo` for public repositories).
+- **`project`** — required for `client.projects` (ProjectsV2 reads and writes, plus the GraphQL project creation helper); issues and `client.pulls` PR read/write/merge use `repo` (or `public_repo` for public repositories).
 - **`user:email`** — required only for `users.me({ includeEmail: true })` when the account hides its
   public email.
 

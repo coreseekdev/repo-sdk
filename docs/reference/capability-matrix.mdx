@@ -27,6 +27,7 @@ gates on these values and throws `unsupported` rather than silently dropping an 
 | `archiveFormats`      | `ArchiveFormat[]`               | `zip, tar.gz`             | `zip, tar.gz`             | `zip, tar.gz`    | `zip`         | `zip, tar.gz`             | `—` (none)  |
 | `issues` | `boolean` | `true` | `false` | `false` | `true` | `false` |
 | `projects` | `boolean` | `true` | `false` | `false` | `true` | `false` |
+| `pulls` | `boolean` | `true` | `false` | `false` | `true` | `false` |
 | `issueDependencies` | `boolean` | `false` | `false` | `false` | `true` | `false` |
 
 ## What each field gates
@@ -43,6 +44,7 @@ gates on these values and throws `unsupported` rather than silently dropping an 
     webhookVerification: { type: "'hmac-sha256' | 'shared-token' | 'basic-auth' | 'none'", description: 'How verifyWebhook checks an incoming delivery for this provider. none means the provider has no webhooks at all (git-http).' },
     archiveFormats: { type: 'ArchiveFormat[]', description: 'The formats downloadArchive can return. Any other format throws unsupported.' },
     issues: { type: 'boolean', description: 'Whether client.issues is supported (GitHub, Gitea). When false, issues methods throw unsupported.' },
+    pulls: { type: 'boolean', description: 'Whether client.pulls PR methods are supported (GitHub, Gitea). When false, pulls methods throw unsupported.' },
     projects: { type: 'boolean', description: 'Whether client.projects board methods are supported (GitHub, Gitea). When false, projects methods throw unsupported.' },
     issueDependencies: { type: 'boolean', description: 'Whether issues.listDependencies / addDependency / removeDependency are supported (Gitea). When false, dependency methods throw unsupported.' }, description: 'The formats downloadArchive can return. Any other format throws unsupported.' },
   }}

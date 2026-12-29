@@ -4,6 +4,7 @@ export type {
   InMemoryBranchSeed,
   InMemoryIssueSeed,
   InMemoryProjectSeed,
+  InMemoryPullSeed,
   InMemoryCommitSeed,
   InMemoryNamespaceSeed,
   InMemoryProviderOptions,
